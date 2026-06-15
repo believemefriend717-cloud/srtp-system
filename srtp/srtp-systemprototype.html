@@ -1,0 +1,2949 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天鉴</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --bg2: #0f1626;
+  --bg3: #141d30;
+  --bg4: #1a2540;
+  --panel: #111827;
+  --border: rgba(96,165,250,0.15);
+  --border2: rgba(96,165,250,0.3);
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --accent3: #93c5fd;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --cyan: #06b6d4;
+  --purple: #8b5cf6;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --font: 'Noto Sans SC', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; color: var(--text); font-family: var(--font); overflow: hidden; }
+body { background: url('main-bg.jpg') center/cover no-repeat fixed; }
+body::before { content: ''; position: fixed; inset: 0; background: rgba(10,14,26,0.65); z-index: 0; pointer-events: none; }
+
+/* Layout */
+.app { position: relative; z-index: 1; display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+
+/* Topbar */
+.topbar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0;
+  padding: 0 20px;
+  position: relative;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 700; letter-spacing: 0.05em;
+  color: var(--accent2); white-space: nowrap; margin-right: 24px;
+}
+.logo-icon {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.nav-tabs { display: flex; gap: 2px; flex: 1; }
+.nav-tab {
+  padding: 0 18px; height: 52px;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.5px; color: var(--text2); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s; white-space: nowrap;
+  background: none; border-top: none; border-left: none; border-right: none;
+}
+.nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.nav-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+.nav-tab .tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); }
+.nav-tab.active .tab-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.topbar-right {
+  display: flex; align-items: center; gap: 12px;
+  margin-left: auto;
+}
+.status-badge {
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: rgba(34,197,94,0.1); color: var(--green);
+  border: 1px solid rgba(34,197,94,0.25);
+  display: flex; align-items: center; gap: 5px;
+}
+.status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.topbar-time { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+/* Main content */
+.main { display: grid; grid-template-columns: 220px 1fr 300px; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.sidebar-section { padding: 16px 14px 8px; }
+.sidebar-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text3); margin-bottom: 8px;
+  padding: 0 4px;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 6px; cursor: pointer;
+  font-size: 12.5px; color: var(--text2);
+  transition: all 0.15s; margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+.sidebar-item:hover { background: var(--bg3); color: var(--text); }
+.sidebar-item.active { background: rgba(59,130,246,0.12); color: var(--accent2); border-color: var(--border); }
+.sidebar-item .si-icon { font-size: 14px; width: 18px; text-align: center; }
+.sidebar-item .si-badge {
+  margin-left: auto; font-size: 10px; font-family: var(--mono);
+  padding: 1px 6px; border-radius: 10px;
+}
+.badge-red { background: rgba(239,68,68,0.15); color: #fca5a5; }
+.badge-amber { background: rgba(245,158,11,0.15); color: #fcd34d; }
+.badge-green { background: rgba(34,197,94,0.15); color: #86efac; }
+.badge-blue { background: rgba(59,130,246,0.15); color: var(--accent3); }
+.divider { height: 1px; background: var(--border); margin: 8px 14px; }
+
+/* Center panel */
+.center { overflow-y: auto; display: flex; flex-direction: column; }
+.page { display: none; flex-direction: column; height: 100%; }
+.page.active { display: flex; }
+
+/* Dashboard page */
+.dash-grid {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.c-red::before { background: linear-gradient(90deg, var(--red), transparent); }
+.stat-card.c-amber::before { background: linear-gradient(90deg, var(--amber), transparent); }
+.stat-card.c-green::before { background: linear-gradient(90deg, var(--green), transparent); }
+.stat-card.c-blue::before { background: linear-gradient(90deg, var(--accent), transparent); }
+.stat-label { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+.stat-value { font-size: 26px; font-weight: 700; font-family: var(--mono); line-height: 1; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 6px; }
+.stat-icon { position: absolute; right: 14px; top: 14px; font-size: 22px; opacity: 0.2; }
+
+.dash-row { padding: 0 16px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.panel-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.panel-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12.5px; font-weight: 500;
+}
+.panel-head .ph-actions { display: flex; gap: 6px; }
+.ph-btn {
+  font-size: 11px; padding: 3px 10px; border-radius: 5px;
+  background: rgba(59,130,246,0.1); color: var(--accent2);
+  border: 1px solid var(--border); cursor: pointer;
+  transition: all 0.15s;
+}
+.ph-btn:hover { background: rgba(59,130,246,0.2); }
+
+/* Task list */
+.task-list { padding: 8px 0; }
+.task-item {
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer; transition: background 0.15s;
+}
+.task-item:hover { background: rgba(255,255,255,0.02); }
+.task-item:last-child { border-bottom: none; }
+.task-sev {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+}
+.sev-high { background: var(--red); box-shadow: 0 0 5px var(--red); }
+.sev-med { background: var(--amber); }
+.sev-low { background: var(--green); }
+.task-info { flex: 1; min-width: 0; }
+.task-name { font-size: 12.5px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-meta { font-size: 11px; color: var(--text3); }
+.task-conf {
+  font-size: 11px; font-family: var(--mono);
+  padding: 2px 8px; border-radius: 4px;
+}
+.conf-high { background: rgba(239,68,68,0.12); color: #fca5a5; }
+.conf-med { background: rgba(245,158,11,0.12); color: #fcd34d; }
+.conf-low { background: rgba(34,197,94,0.12); color: #86efac; }
+
+/* Activity log */
+.activity-log { padding: 8px 0; }
+.act-item {
+  padding: 8px 16px;
+  display: flex; gap: 10px;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.act-item:last-child { border-bottom: none; }
+.act-time { font-family: var(--mono); font-size: 10px; color: var(--text3); width: 55px; flex-shrink: 0; margin-top: 1px; }
+.act-text { color: var(--text2); line-height: 1.5; }
+.act-text b { color: var(--text); font-weight: 500; }
+.act-tag {
+  margin-left: auto; flex-shrink: 0;
+  font-size: 10px; padding: 1px 7px; border-radius: 3px; height: fit-content; margin-top: 1px;
+}
+.tag-ai { background: rgba(139,92,246,0.15); color: #c4b5fd; }
+.tag-exp { background: rgba(6,182,212,0.15); color: #67e8f9; }
+.tag-sys { background: rgba(100,116,139,0.1); color: var(--text3); }
+
+/* Inspection page */
+.insp-layout { display: grid; grid-template-columns: 1fr 280px; gap: 0; flex: 1; min-height: 0; }
+.viewer-area { position: relative; background: #070b14; display: flex; flex-direction: column; }
+.viewer-toolbar {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 8px 14px; display: flex; align-items: center; gap: 8px;
+}
+.tool-btn {
+  padding: 5px 12px; border-radius: 5px; font-size: 11.5px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text2); cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; gap: 5px;
+}
+.tool-btn:hover { background: var(--bg4); color: var(--text); }
+.tool-btn.active { background: rgba(59,130,246,0.15); color: var(--accent2); border-color: var(--border2); }
+.tool-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+.building-view {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; min-height: 0;
+}
+.building-svg { width: 100%; height: 100%; max-height: 100%; }
+
+.inspect-photo-stack {
+  display: none; position: absolute; inset: 0; z-index: 3;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: 12px 14px; box-sizing: border-box; background: #070b14;
+}
+.inspect-photo-stack.visible { display: flex; }
+.inspect-photo-wrap {
+  position: relative; max-width: 100%; flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.inspect-photo-img {
+  position: relative; z-index: 1;
+  max-width: 100%; max-height: calc(100vh - 280px); object-fit: contain;
+  display: block; border-radius: 8px; border: 1px solid var(--border);
+  background: #0a1628;
+}
+.inspect-photo-bbox {
+  display: none; position: absolute; z-index: 2; box-sizing: border-box;
+  border: 2px solid rgba(239, 68, 68, 0.95); border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.45) inset;
+  pointer-events: none;
+}
+.inspect-photo-caption { margin-top: 8px; text-align: center; max-width: 100%; }
+.inspect-photo-placeholder {
+  position: relative; z-index: 1;
+  padding: 18px 20px; border-radius: 8px; border: 1px dashed var(--border);
+  color: var(--text3); font-size: 12px; text-align: center;
+  max-width: 360px; line-height: 1.5;
+}
+
+/* Right detail panel */
+.detail-panel {
+  background: var(--bg2); border-left: 1px solid var(--border);
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.dp-section { border-bottom: 1px solid var(--border); padding: 14px; }
+.dp-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+.defect-card {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer;
+  transition: all 0.15s; position: relative; overflow: hidden;
+}
+.defect-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+.defect-card.sev-h::before { background: var(--red); }
+.defect-card.sev-m::before { background: var(--amber); }
+.defect-card.sev-l::before { background: var(--green); }
+.defect-card:hover { background: var(--bg4); border-color: var(--border2); }
+.defect-card.selected { border-color: var(--accent); background: rgba(59,130,246,0.08); }
+.dc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.dc-type { font-size: 12.5px; font-weight: 500; }
+.dc-conf { font-size: 11px; font-family: var(--mono); }
+.dc-loc { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.conf-bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+/* Confidence meter */
+.conf-ring-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.conf-ring { position: relative; }
+.conf-ring svg { transform: rotate(-90deg); }
+.conf-ring-val {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-family: var(--mono); font-weight: 600;
+}
+.conf-ring-info { flex: 1; }
+.cri-label { font-size: 12.5px; font-weight: 500; margin-bottom: 3px; }
+.cri-desc { font-size: 11px; color: var(--text3); line-height: 1.5; }
+
+/* Decision panel */
+.decision-block { margin-bottom: 10px; }
+.db-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.db-options { display: flex; flex-direction: column; gap: 5px; }
+.db-opt {
+  padding: 8px 12px; border-radius: 6px; cursor: pointer;
+  font-size: 12px; border: 1px solid var(--border);
+  background: var(--bg3); transition: all 0.15s; display: flex; align-items: center; gap: 8px;
+}
+.db-opt:hover { background: var(--bg4); }
+.db-opt.selected { background: rgba(59,130,246,0.12); border-color: var(--accent); color: var(--accent2); }
+.db-opt .opt-icon { font-size: 13px; }
+.action-btn {
+  width: 100%; padding: 10px; border-radius: 7px;
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  border: none; transition: all 0.2s; margin-top: 4px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #2563eb; }
+.btn-secondary {
+  background: transparent; color: var(--text2);
+  border: 1px solid var(--border) !important;
+  margin-top: 6px;
+}
+.btn-secondary:hover { background: var(--bg3); color: var(--text); }
+
+/* Risk page */
+.risk-layout { padding: 16px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.risk-matrix-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.matrix-title { font-size: 13px; font-weight: 500; margin-bottom: 14px; }
+.risk-matrix { display: grid; grid-template-columns: 30px repeat(4, 1fr); grid-template-rows: repeat(4, 1fr) 30px; gap: 3px; height: 220px; }
+.rm-cell {
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-family: var(--mono); position: relative;
+}
+.rm-label-y { font-size: 10px; color: var(--text3); writing-mode: horizontal-tb; text-align: right; padding-right: 6px; display: flex; align-items: center; justify-content: flex-end; }
+.rm-label-x { font-size: 10px; color: var(--text3); display: flex; align-items: center; justify-content: center; }
+.rm-low { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.2); }
+.rm-med { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.2); }
+.rm-high { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.2); }
+.rm-crit { background: rgba(239,68,68,0.3); border: 1px solid rgba(239,68,68,0.4); }
+.rm-dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; opacity: 0.9; cursor: pointer; transition: transform 0.2s; }
+.rm-dot:hover { transform: scale(1.3); }
+
+.risk-list-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex: 1; }
+.risk-table { width: 100%; border-collapse: collapse; }
+.risk-table th { padding: 10px 14px; font-size: 11px; font-weight: 500; color: var(--text3); text-align: left; border-bottom: 1px solid var(--border); background: var(--bg3); letter-spacing: 0.05em; }
+.risk-table td { padding: 10px 14px; font-size: 12.5px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.risk-table tr:last-child td { border-bottom: none; }
+.risk-table tr:hover td { background: rgba(255,255,255,0.02); }
+.risk-level {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+}
+.rl-crit { background: rgba(239,68,68,0.15); color: #fca5a5; }
+.rl-high { background: rgba(245,158,11,0.15); color: #fcd34d; }
+.rl-med { background: rgba(59,130,246,0.15); color: var(--accent3); }
+.rl-low { background: rgba(34,197,94,0.15); color: #86efac; }
+.recommend-btn {
+  font-size: 11px; padding: 3px 10px; border-radius: 4px;
+  background: rgba(59,130,246,0.08); color: var(--accent2);
+  border: 1px solid var(--border); cursor: pointer; transition: all 0.15s;
+}
+.recommend-btn:hover { background: rgba(59,130,246,0.18); }
+
+/* Expert page */
+.expert-layout { display: grid; grid-template-columns: 1fr 320px; flex: 1; min-height: 0; overflow: hidden; }
+.annot-area { display: flex; flex-direction: column; overflow: hidden; }
+.annot-canvas-wrap {
+  flex: 1; position: relative; background: #050810;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.annot-img { width: 100%; height: 100%; object-fit: contain; }
+.annot-canvas { position: absolute; inset: 0; cursor: crosshair; }
+.inspect-ai-label { position: absolute; bottom: 8px; left: 8px; right: 8px; background: rgba(15,22,38,0.92); border: 1px solid var(--accent2); border-radius: 8px; padding: 10px 14px; z-index: 5; font-size: 13px; line-height: 1.6; }
+.inspect-ai-label .ai-label-name { font-weight: 600; color: var(--accent3); font-size: 14px; }
+.inspect-ai-label .ai-label-conf { color: var(--green); font-family: var(--mono); }
+.inspect-ai-label .ai-label-sev { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px; }
+.annot-overlay {
+  position: absolute; border: 2px solid; pointer-events: none;
+  display: flex; align-items: flex-start;
+}
+.annot-label {
+  font-size: 10px; padding: 1px 6px; margin-top: -20px; font-family: var(--mono);
+  white-space: nowrap;
+}
+.ao-red { border-color: var(--red); }
+.ao-red .annot-label { background: var(--red); color: #fff; }
+.ao-amber { border-color: var(--amber); }
+.ao-amber .annot-label { background: var(--amber); color: #000; }
+.ao-blue { border-color: var(--accent); }
+.ao-blue .annot-label { background: var(--accent); color: #fff; }
+
+.annot-toolbar {
+  background: var(--bg2); border-top: 1px solid var(--border);
+  padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+}
+.annot-panel { background: var(--bg2); border-left: 1px solid var(--border); overflow-y: auto; padding: 0; display: flex; flex-direction: column; }
+.feedback-form { padding: 14px; flex: 1; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; display: block; }
+.form-select, .form-textarea, .form-input {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-family: var(--font);
+  font-size: 12.5px; padding: 8px 10px; outline: none; transition: border-color 0.15s;
+  appearance: none; -webkit-appearance: none;
+}
+.form-select:focus, .form-textarea:focus, .form-input:focus { border-color: var(--accent); }
+.form-textarea { min-height: 70px; resize: vertical; }
+.slider-wrap { display: flex; align-items: center; gap: 10px; }
+.slider {
+  flex: 1; appearance: none; -webkit-appearance: none; height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--val,50%), rgba(255,255,255,0.1) var(--val,50%));
+  outline: none; cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; border: 2px solid var(--bg2);
+}
+.slider-val { font-family: var(--mono); font-size: 12px; min-width: 35px; text-align: right; }
+
+/* Training log */
+.train-section { border-top: 1px solid var(--border); padding: 14px; }
+.train-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 6px; margin-bottom: 4px;
+  background: var(--bg3); font-size: 12px; color: var(--text2);
+}
+.train-num { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-left: auto; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; width: 460px;
+  animation: fadeUp 0.2s ease;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.modal-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.modal-sub { font-size: 12.5px; color: var(--text3); margin-bottom: 18px; line-height: 1.6; }
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.modal-stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.ms-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.ms-val { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+.modal-actions { display: flex; gap: 8px; }
+.modal-btn {
+  flex: 1; padding: 10px; border-radius: 7px; font-size: 13px;
+  font-weight: 500; cursor: pointer; border: 1px solid var(--border);
+  transition: all 0.15s;
+}
+.modal-btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.modal-btn-primary:hover { background: #2563eb; }
+.modal-btn-cancel { background: transparent; color: var(--text2); }
+.modal-btn-cancel:hover { background: var(--bg3); }
+
+
+.ai-result-overlay { position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:200; }
+.ai-result-overlay.open { display:flex; }
+.ai-result-box { background:var(--bg2);border:1px solid var(--accent2);border-radius:14px;width:460px;max-width:92vw;max-height:80vh;overflow-y:auto;padding:24px;animation:cardIn .3s ease; }
+.ai-result-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:16px; }
+.ai-result-title { font-size:16px;font-weight:600;color:var(--accent3); }
+.ai-result-close { width:32px;height:32px;border:none;background:rgba(255,255,255,0.06);color:var(--text2);border-radius:8px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center; }
+.ai-result-close:hover { background:rgba(255,255,255,0.12);color:var(--text); }
+.ai-result-meta { font-size:12px;color:var(--text3);margin-bottom:14px; }
+.ai-result-item { background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px; }
+.ai-result-item .ai-label { flex:1;font-size:13px; }
+.ai-result-item .ai-sev { padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500; }
+.ai-result-item .ai-conf { font-family:var(--mono);font-size:12px;color:var(--green); }
+.ai-result-footer { margin-top:16px;display:flex;gap:8px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 16px;
+  font-size: 13px; z-index: 200;
+  animation: slideIn 0.3s ease;
+  max-width: 420px; display: flex; align-items: flex-start; gap: 8px;
+  line-height: 1.5;
+  transform: translateY(100px); opacity: 0; transition: all 0.3s;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-icon { font-size: 16px; }
+
+/* Progress bar */
+.prog-wrap { padding: 4px 14px 12px; }
+.prog-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-bottom: 5px; }
+.prog-bar { height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* Misc utils */
+.flex-c { display: flex; align-items: center; }
+.gap-6 { gap: 6px; }
+.ml-auto { margin-left: auto; }
+.text-green { color: var(--green); }
+.text-red { color: var(--red); }
+.text-amber { color: var(--amber); }
+.text-blue { color: var(--accent2); }
+.text-sm { font-size: 12px; }
+.text-xs { font-size: 11px; }
+.text-muted { color: var(--text2); }
+.fw500 { font-weight: 500; }
+.mono { font-family: var(--mono); }
+
+/* ========== NOTIFICATION BELL ========== */
+.notif-bell {
+  position: relative; cursor: pointer;
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  font-size: 15px; transition: all 0.15s;
+}
+.notif-bell:hover { background: rgba(255,255,255,0.08); }
+.notif-count {
+  position: absolute; top: -4px; right: -4px;
+  background: var(--red); color: #fff;
+  font-size: 9px; font-weight: 700; font-family: var(--mono);
+  min-width: 16px; height: 16px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 3px; border: 2px solid var(--bg2);
+  animation: pulse 2s infinite;
+}
+.notif-count.zero { background: var(--text3); animation: none; }
+.notif-panel {
+  position: fixed; top: 58px; right: 60px; width: 340px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 12px; z-index: 500;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  display: none; flex-direction: column;
+  animation: fadeUp 0.2s ease;
+  max-height: 480px; overflow: hidden;
+}
+.notif-panel.open { display: flex; }
+.notif-panel-head {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.notif-panel-title { font-size: 13px; font-weight: 600; }
+.notif-clear { font-size: 11px; color: var(--accent2); cursor: pointer; border: none; background: none; }
+.notif-list { overflow-y: auto; flex: 1; }
+.notif-item {
+  padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04);
+  display: flex; gap: 10px; cursor: pointer; transition: background 0.15s;
+}
+.notif-item:hover { background: rgba(255,255,255,0.02); }
+.notif-item.unread { background: rgba(59,130,246,0.04); }
+.notif-dot-wrap { flex-shrink: 0; padding-top: 4px; }
+.notif-dot { width: 7px; height: 7px; border-radius: 50%; }
+.nd-red { background: var(--red); box-shadow: 0 0 5px var(--red); }
+.nd-amber { background: var(--amber); }
+.nd-blue { background: var(--accent); }
+.nd-green { background: var(--green); }
+.notif-body { flex: 1; min-width: 0; }
+.notif-text { font-size: 12.5px; line-height: 1.5; margin-bottom: 3px; }
+.notif-text b { color: var(--text); font-weight: 500; }
+.notif-meta { font-size: 10.5px; color: var(--text3); }
+.notif-act {
+  font-size: 10px; padding: 2px 8px; border-radius: 4px;
+  background: rgba(59,130,246,0.1); color: var(--accent2);
+  border: 1px solid var(--border); cursor: pointer; white-space: nowrap;
+  align-self: center; flex-shrink: 0; transition: all 0.15s;
+}
+.notif-act:hover { background: rgba(59,130,246,0.2); }
+.notif-footer { padding: 10px 16px; border-top: 1px solid var(--border); text-align: center; }
+.notif-footer-btn { font-size: 12px; color: var(--accent2); cursor: pointer; background: none; border: none; }
+
+/* Alert banner on dashboard */
+.alert-banner {
+  margin: 0 16px;
+  padding: 10px 16px;
+  background: rgba(239,68,68,0.07);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-radius: 8px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12.5px; animation: borderPulse 2s ease-in-out infinite;
+}
+@keyframes borderPulse { 0%,100%{border-color:rgba(239,68,68,0.25)} 50%{border-color:rgba(239,68,68,0.5)} }
+.alert-banner-icon { font-size: 16px; flex-shrink: 0; }
+.alert-banner-text { flex: 1; color: var(--text2); line-height: 1.5; }
+.alert-banner-text b { color: #fca5a5; }
+.alert-banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.alert-btn {
+  font-size: 11px; padding: 4px 12px; border-radius: 5px;
+  background: rgba(239,68,68,0.15); color: #fca5a5;
+  border: 1px solid rgba(239,68,68,0.3); cursor: pointer; white-space: nowrap; transition: all 0.15s;
+}
+.alert-btn:hover { background: rgba(239,68,68,0.25); }
+.alert-btn-sec {
+  font-size: 11px; padding: 4px 12px; border-radius: 5px;
+  background: transparent; color: var(--text3);
+  border: 1px solid var(--border); cursor: pointer; white-space: nowrap; transition: all 0.15s;
+}
+.alert-btn-sec:hover { background: var(--bg3); color: var(--text2); }
+
+/* ========== WORK ORDER PAGE ========== */
+.wo-layout { display: grid; grid-template-columns: 1fr 320px; flex: 1; min-height: 0; overflow: hidden; }
+.wo-main { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.wo-sidebar { background: var(--bg2); border-left: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+.wo-filterbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wo-filter-btn {
+  padding: 5px 14px; border-radius: 20px; font-size: 12px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text2); cursor: pointer; transition: all 0.15s;
+}
+.wo-filter-btn:hover { background: var(--bg3); color: var(--text); }
+.wo-filter-btn.active { background: rgba(59,130,246,0.12); color: var(--accent2); border-color: var(--border2); }
+.wo-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+.wo-stat { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.wo-stat-val { font-size: 20px; font-weight: 700; font-family: var(--mono); line-height: 1; }
+.wo-stat-label { font-size: 10.5px; color: var(--text3); margin-top: 3px; }
+.wo-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; cursor: pointer; transition: all 0.15s;
+}
+.wo-card:hover { border-color: var(--border2); }
+.wo-card.selected { border-color: var(--accent); background: rgba(59,130,246,0.03); }
+.wo-card-head { padding: 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.wo-id { font-family: var(--mono); font-size: 10.5px; color: var(--text3); }
+.wo-type { font-size: 13px; font-weight: 500; flex: 1; }
+.wo-status { font-size: 11px; padding: 3px 10px; border-radius: 20px; }
+.ws-pending { background: rgba(239,68,68,0.12); color: #fca5a5; }
+.ws-progress { background: rgba(245,158,11,0.12); color: #fcd34d; }
+.ws-review { background: rgba(139,92,246,0.12); color: #c4b5fd; }
+.ws-done { background: rgba(34,197,94,0.12); color: #86efac; }
+.wo-card-body { padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.wo-field-label { font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+.wo-field-val { font-size: 12.5px; }
+.wo-card-foot { padding: 8px 16px; background: rgba(255,255,255,0.015); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.wo-prog-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.wo-prog-fill { height: 100%; border-radius: 2px; transition: width 0.6s; }
+.wo-prog-text { font-size: 10.5px; font-family: var(--mono); color: var(--text3); }
+.wo-detail-head { padding: 16px; border-bottom: 1px solid var(--border); }
+.wo-detail-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.wo-detail-id { font-size: 11px; font-family: var(--mono); color: var(--text3); }
+.wo-detail-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.wo-detail-sec-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+.wo-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wo-detail-item { background: var(--bg3); border-radius: 6px; padding: 8px 10px; }
+.wo-di-label { font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+.wo-di-val { font-size: 12.5px; font-weight: 500; }
+.wo-timeline { padding: 0; }
+.wt-item { display: flex; gap: 12px; padding: 10px 0; position: relative; }
+.wt-item:not(:last-child)::after { content:''; position:absolute; left:7px; top:26px; bottom:-10px; width:1px; background:var(--border); }
+.wt-dot { width:16px; height:16px; border-radius:50%; flex-shrink:0; margin-top:2px; display:flex; align-items:center; justify-content:center; font-size:8px; }
+.wt-active { background:var(--accent); box-shadow:0 0 8px rgba(59,130,246,0.5); }
+.wt-done { background:var(--green); }
+.wt-wait { background:var(--bg4); border:1px solid var(--border); }
+.wt-step { font-size:12.5px; font-weight:500; margin-bottom:2px; }
+.wt-meta { font-size:11px; color:var(--text3); }
+.wo-actions { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+
+/* ========== DATA MANAGEMENT PAGE ========== */
+/* minmax(0,1fr) 防止 grid 子项把布局撑破导致右侧栏遮挡主内容 */
+.data-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); flex:1; min-height:0; overflow:hidden; align-items: stretch; }
+.data-main { min-height: 0; min-width: 0; overflow-y: auto; overflow-x: auto; padding:16px; display:flex; flex-direction:column; gap:14px; -webkit-overflow-scrolling: touch; }
+.data-sidebar { min-height: 0; min-width: 0; background:var(--bg2); border-left:1px solid var(--border); overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; -webkit-overflow-scrolling: touch; }
+.arch-table-scroll { overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; max-width: 100%; }
+
+/* Chart container */
+.chart-row { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:12px; align-items: stretch; }
+.chart-card { background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; min-width: 0; }
+.chart-head { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 12px; row-gap:8px; font-size:12.5px; font-weight:500; }
+.chart-head .chart-tabs { flex-shrink: 0; }
+.chart-body { padding:16px; position:relative; }
+.chart-tabs { display:flex; gap:4px; }
+.chart-tab { font-size:10.5px; padding:2px 8px; border-radius:4px; cursor:pointer; color:var(--text3); border:1px solid transparent; transition:all 0.15s; }
+.chart-tab.active { background:rgba(59,130,246,0.1); color:var(--accent2); border-color:var(--border); }
+
+/* SVG charts */
+.chart-svg { width:100%; display:block; }
+
+/* 宽幅精度曲线：固定最小宽度，容器内横向滑动查看（勿用负 margin，易被父级 overflow 裁切） */
+.chart-body--pan-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  margin: 0;
+  padding: 0 0 10px;
+}
+.chart-svg--accuracy {
+  width: 620px;
+  min-width: 620px;
+  max-width: none;
+  height: auto;
+  display: block;
+}
+
+/* Archive table */
+.arch-table-wrap { background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.arch-toolbar { padding:10px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; flex-wrap:wrap; gap:8px; row-gap:10px; }
+.arch-search { flex:1; min-width:0; background:var(--bg3); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:var(--font); font-size:12px; padding:6px 10px 6px 28px; outline:none; transition:border-color 0.15s; }
+.arch-search:focus { border-color:var(--accent); }
+.arch-search-wrap { position:relative; flex:1 1 160px; min-width:140px; max-width:min(100%, 280px); }
+.arch-search-icon { position:absolute; left:9px; top:50%; transform:translateY(-50%); font-size:12px; pointer-events:none; color:var(--text3); }
+.arch-table { width:100%; border-collapse:collapse; }
+.arch-table th { padding:9px 14px; font-size:10.5px; font-weight:600; color:var(--text3); text-align:left; border-bottom:1px solid var(--border); background:var(--bg3); letter-spacing:0.05em; cursor:pointer; user-select:none; white-space:nowrap; }
+.arch-table th:hover { color:var(--text2); }
+.arch-table td { padding:9px 14px; font-size:12px; border-bottom:1px solid rgba(255,255,255,0.035); }
+.arch-table tr:last-child td { border-bottom:none; }
+.arch-table tr:hover td { background:rgba(255,255,255,0.02); cursor:pointer; }
+.arch-table tr.selected td { background:rgba(59,130,246,0.06); }
+.arch-row-actions { vertical-align:middle; text-align:right; }
+.arch-row-actions-inner { display:inline-flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; align-items:center; max-width:100%; }
+.sort-icon { color:var(--text3); font-size:9px; margin-left:3px; }
+
+/* Export panel */
+.export-panel-head { padding:14px 16px; border-bottom:1px solid var(--border); font-size:13px; font-weight:600; }
+.export-section { padding:14px 16px; border-bottom:1px solid var(--border); }
+.export-sec-label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); margin-bottom:10px; }
+.export-fmt-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:0; }
+.export-fmt-btn {
+  padding:10px 8px; border-radius:7px; background:var(--bg3);
+  border:1px solid var(--border); cursor:pointer; text-align:center;
+  font-size:12px; color:var(--text2); transition:all 0.15s;
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+}
+.export-fmt-btn:hover { border-color:var(--border2); color:var(--text); }
+.export-fmt-btn.selected { background:rgba(59,130,246,0.1); border-color:var(--accent); color:var(--accent2); }
+.export-fmt-icon { font-size:20px; }
+.export-fmt-name { font-weight:600; font-size:12px; }
+.export-fmt-desc { font-size:10px; color:var(--text3); }
+
+/* Progress overlay */
+.export-progress { display:none; padding:14px 16px; }
+.export-progress.show { display:block; }
+.exp-prog-label { display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-bottom:6px; }
+.exp-prog-bar { height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; margin-bottom:10px; }
+.exp-prog-fill { height:100%; border-radius:3px; background:linear-gradient(90deg, var(--accent), var(--cyan)); width:0; transition:width 0.1s linear; }
+.exp-prog-steps { display:flex; flex-direction:column; gap:4px; }
+.exp-step { font-size:11px; color:var(--text3); display:flex; align-items:center; gap:6px; }
+.exp-step.done { color:var(--green); }
+.exp-step.active { color:var(--accent2); }
+.exp-step-dot { width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; }
+
+/* Data stats mini */
+.data-kpi-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap:10px; }
+.data-kpi { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 14px; }
+.data-kpi-val { font-size:22px; font-weight:700; font-family:var(--mono); line-height:1; }
+.data-kpi-label { font-size:10.5px; color:var(--text3); margin-top:3px; }
+.data-kpi-trend { font-size:10px; margin-top:4px; }
+.trend-up { color:var(--red); }
+.trend-down { color:var(--green); }
+
+/* ========== LOGIN SCREEN ========== */
+#loginScreen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: url('login-bg.jpg') center/cover no-repeat;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+#loginScreen::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(5, 10, 25, 0.55);
+  z-index: 1;
+}
+#loginScreen.hidden { display: none; }
+
+/* Radial glow behind form */
+.login-glow {
+  position: absolute; z-index: 1; width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59,130,246,0.12) 0%, transparent 70%);
+  pointer-events: none;
+  animation: glowPulse 4s ease-in-out infinite;
+}
+@keyframes glowPulse { 0%,100%{opacity:.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.08)} }
+
+/* Floating particles */
+.login-particles { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.particle {
+  position: absolute; border-radius: 50%;
+  background: var(--accent); opacity: 0;
+  animation: floatUp var(--dur, 8s) var(--delay, 0s) ease-in-out infinite;
+}
+@keyframes floatUp {
+  0% { opacity: 0; transform: translateY(0) scale(0.5); }
+  20% { opacity: 0.4; }
+  80% { opacity: 0.2; }
+  100% { opacity: 0; transform: translateY(-300px) scale(1.2); }
+}
+
+/* Login card */
+.login-card {
+  position: relative; z-index: 2;
+  width: 420px;
+  background: rgba(15, 22, 38, 0.85);
+  border: 1px solid rgba(96,165,250,0.2);
+  border-radius: 16px;
+  padding: 40px 36px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 0 0 1px rgba(59,130,246,0.05), 0 40px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+  animation: cardIn 0.6s cubic-bezier(0.16,1,0.3,1) both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.login-brand {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+}
+.login-brand-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 0 20px rgba(59,130,246,0.4);
+}
+.login-brand-name {
+  font-size: 16px; font-weight: 700; color: var(--text);
+  letter-spacing: 0.02em; line-height: 1.2;
+}
+.login-brand-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.login-title {
+  font-size: 22px; font-weight: 700; color: var(--text);
+  margin-bottom: 6px; letter-spacing: -0.02em;
+}
+.login-desc { font-size: 13px; color: var(--text3); margin-bottom: 28px; line-height: 1.5; }
+
+.login-field { margin-bottom: 18px; }
+.login-label {
+  display: block; font-size: 11px; font-weight: 600;
+  color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.login-input-wrap { position: relative; }
+.login-input-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  font-size: 14px; color: var(--text3); pointer-events: none;
+}
+.login-input {
+  width: 100%; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(96,165,250,0.15);
+  border-radius: 8px; color: var(--text);
+  font-family: var(--font); font-size: 13.5px;
+  padding: 11px 12px 11px 36px;
+  outline: none; transition: all 0.2s;
+}
+.login-input:focus {
+  border-color: var(--accent);
+  background: rgba(59,130,246,0.06);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+.login-input::placeholder { color: var(--text3); }
+
+.login-options {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.login-remember { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text2); cursor: pointer; }
+.login-remember input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+.login-forgot { font-size: 12px; color: var(--accent2); cursor: pointer; text-decoration: none; transition: color 0.15s; }
+.login-forgot:hover { color: var(--accent3); }
+
+.login-btn {
+  width: 100%; padding: 13px; border-radius: 8px;
+  background: var(--accent); color: #fff; border: none;
+  font-family: var(--font); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+  position: relative; overflow: hidden;
+}
+.login-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+  pointer-events: none;
+}
+.login-btn:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(59,130,246,0.4); }
+.login-btn:active { transform: translateY(0); }
+.login-btn.loading { pointer-events: none; opacity: 0.8; }
+.login-btn-spinner { display: none; }
+.login-btn.loading .login-btn-text { display: none; }
+.login-btn.loading .login-btn-spinner { display: inline; }
+
+.login-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 20px 0; color: var(--text3); font-size: 11px;
+}
+.login-divider::before, .login-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.login-accounts {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+}
+.login-account-btn {
+  padding: 8px 4px; border-radius: 7px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border); cursor: pointer;
+  font-size: 11px; color: var(--text2); text-align: center;
+  transition: all 0.15s; display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.login-account-btn:hover { background: rgba(59,130,246,0.08); border-color: var(--border2); color: var(--accent2); }
+.login-account-icon { font-size: 18px; }
+
+.login-error {
+  background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25);
+  border-radius: 7px; padding: 10px 12px;
+  font-size: 12.5px; color: #fca5a5; margin-bottom: 16px;
+  display: none; align-items: center; gap: 8px;
+}
+.login-error.show { display: flex; }
+
+.login-footer {
+  margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border);
+  text-align: center; font-size: 11px; color: var(--text3); line-height: 1.6;
+}
+
+/* Topbar user chip */
+.user-chip {
+  display: flex; align-items: center; gap: 7px;
+  padding: 3px 10px 3px 6px; border-radius: 20px;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  font-size: 12px; color: var(--text2); cursor: pointer;
+  transition: all 0.15s;
+}
+.user-chip:hover { background: rgba(255,255,255,0.08); }
+.user-avatar {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #fff; font-weight: 700;
+}
+
+/* Sidebar user card */
+.sidebar-user {
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.su-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.su-info { flex: 1; min-width: 0; }
+.su-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.su-role { font-size: 10.5px; color: var(--text3); margin-top: 1px; }
+.su-logout {
+  font-size: 11px; color: var(--text3); cursor: pointer;
+  padding: 3px 7px; border-radius: 4px; border: 1px solid var(--border);
+  background: transparent; transition: all 0.15s; flex-shrink: 0;
+}
+.su-logout:hover { color: var(--red); border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.06); }
+</style>
+</head>
+<body>
+<!-- ========== LOGIN SCREEN ========== -->
+<div id="loginScreen">
+    <div class="login-glow"></div>
+  <!-- Floating particles -->
+  <div class="login-particles" id="loginParticles"></div>
+
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="tianjian.jpg" class="login-brand-icon" alt="天鉴">
+      <div class="login-brand-text">
+        <div class="login-brand-name">天鉴</div>
+        <div class="login-brand-sub">建筑外立面安全巡检平台</div>
+      </div>
+    </div>
+
+    <div class="login-title">欢迎登录</div>
+    <div class="login-desc">请使用您的机构账号登录，进入天鉴工作台。</div>
+
+    <div class="login-error" id="loginError">
+      <span>⚠️</span> <span id="loginErrorMsg">账号或密码错误，请重试</span>
+    </div>
+
+    <div class="login-field">
+      <label class="login-label">用户账号</label>
+      <div class="login-input-wrap">
+        <span class="login-input-icon">👤</span>
+        <input class="login-input" type="text" id="loginUser" placeholder="请输入账号" value="admin" autocomplete="username">
+      </div>
+    </div>
+
+    <div class="login-field">
+      <label class="login-label">登录密码</label>
+      <div class="login-input-wrap">
+        <span class="login-input-icon">🔒</span>
+        <input class="login-input" type="password" id="loginPass" placeholder="请输入密码" value="123456" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+
+    <div class="login-options">
+      <label class="login-remember">
+        <input type="checkbox" id="rememberUser" checked> 记住我
+      </label>
+      <a class="login-forgot" onclick="showToast('📧','密码重置邮件已发送')">忘记密码？</a>
+    </div>
+
+    <button type="button" class="login-btn" id="loginBtn" onclick="doLogin()">
+      <span class="login-btn-text">登 录</span>
+      <span class="login-btn-spinner">⏳ 验证中...</span>
+    </button>
+
+    <div class="login-divider">快速切换角色</div>
+
+    <div class="login-accounts">
+      <div class="login-account-btn" onclick="quickLogin('admin','王工','结构工程师')">
+        <span class="login-account-icon">👷</span>
+        结构工程师
+      </div>
+      <div class="login-account-btn" onclick="quickLogin('inspector','李工','巡检员')">
+        <span class="login-account-icon">🔍</span>
+        巡检员
+      </div>
+      <div class="login-account-btn" onclick="quickLogin('manager','张管','项目经理')">
+        <span class="login-account-icon">📋</span>
+        项目经理
+      </div>
+    </div>
+
+    <div class="login-footer">
+      v2.4.1 · 数据加密传输 · 符合 GB/T 36643 安全规范<br>
+      © 2026 天鉴科技 · 技术支持
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="logo">
+      <img src="tianjian.jpg" class="logo-icon" alt="天鉴">
+      天鉴
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchPage('dashboard')">
+        <span class="tab-dot"></span> 总览
+      </button>
+      <button class="nav-tab" onclick="switchPage('inspection')">
+        <span class="tab-dot"></span> 巡检任务
+      </button>
+      <button class="nav-tab" onclick="switchPage('risk')">
+        <span class="tab-dot"></span> 风险评估
+      </button>
+      <button class="nav-tab" onclick="switchPage('expert')">
+        <span class="tab-dot"></span> 专家复核
+      </button>
+      <button class="nav-tab" onclick="switchPage('workorder')">
+        <span class="tab-dot"></span> 工单管理
+      </button>
+      <button class="nav-tab" onclick="switchPage('data')">
+        <span class="tab-dot"></span> 数据管理
+      </button>
+    </div>
+    <div class="topbar-right">
+      <div class="status-badge"><span class="status-dot"></span> 无人机在线 ×3</div>
+      <div class="topbar-time" id="clock">--:--:--</div>
+      <div class="notif-bell" id="notifBell" onclick="toggleNotifPanel()">
+        <span>🔔</span>
+        <span class="notif-count" id="notifCount">3</span>
+      </div>
+      <div class="user-chip" onclick="showToast('👤','账户设置功能开发中')">
+        <div class="user-avatar" id="topbarAvatar">王</div>
+        <span id="topbarName">王工</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- User card -->
+      <div class="sidebar-user">
+        <div class="su-avatar" id="sidebarAvatar">王</div>
+        <div class="su-info">
+          <div class="su-name" id="sidebarName">王工</div>
+          <div class="su-role" id="sidebarRole">结构工程师</div>
+        </div>
+        <button class="su-logout" onclick="doLogout()">退出</button>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">巡检项目</div>
+        <div class="sidebar-item active" onclick="selectBuilding(this,'B栋住宅楼')">
+          <span class="si-icon">🏢</span> B栋住宅楼
+          <span class="si-badge badge-red">3</span>
+        </div>
+        <div class="sidebar-item" onclick="selectBuilding(this,'A栋办公楼')">
+          <span class="si-icon">🏛</span> A栋办公楼
+          <span class="si-badge badge-amber">1</span>
+        </div>
+        <div class="sidebar-item" onclick="selectBuilding(this,'C栋商业综合体')">
+          <span class="si-icon">🏬</span> C栋商业综合体
+          <span class="si-badge badge-green">0</span>
+        </div>
+        <div class="sidebar-item" onclick="selectBuilding(this,'D栋历史建筑')">
+          <span class="si-icon">🏯</span> D栋历史建筑
+          <span class="si-badge badge-blue">待检</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Qwen 状态</div>
+        <div style="padding: 4px;">
+          <div class="prog-label"><span>缺陷识别模型</span><span class="text-green" id="aiModelVer">v1.0</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:87%;background:var(--green)"></div></div>
+        </div>
+        <div style="padding: 4px 4px 0;">
+          <div class="prog-label"><span>Tokens 消耗</span><span class="mono" id="aiTokensVal">--</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:82%;background:var(--accent)"></div></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">快捷入口</div>
+        <div class="sidebar-item" onclick="openModal()">
+          <span class="si-icon">📤</span> 上传新数据
+        </div>
+        <div class="sidebar-item" onclick="showToast('✅','报告已生成，正在下载...')">
+          <span class="si-icon">📄</span> 生成报告
+        </div>
+        <div class="sidebar-item" onclick="showToast('🔄','模型训练已触发')">
+          <span class="si-icon">🧠</span> 触发模型训练
+        </div>
+      </div>
+    </div>
+
+    <!-- Center -->
+    <div class="center">
+
+      <!-- Dashboard Page -->
+      <div class="page active" id="page-dashboard">
+        <!-- Alert Banner -->
+        <div class="alert-banner" style="margin-top:12px">
+          <span class="alert-banner-icon">🚨</span>
+          <div class="alert-banner-text">
+            <b>【高危告警】</b> B栋东立面12F 饰面砖脱落（Qwen置信度91%），存在高坠风险，建议立即封闭下方区域并生成维修工单
+          </div>
+          <div class="alert-banner-btns">
+            <button class="alert-btn" onclick="switchPage('workorder');showToast('📋','已跳转至工单管理')">生成工单</button>
+            <button class="alert-btn-sec" onclick="this.closest('.alert-banner').style.display='none'">忽略</button>
+          </div>
+        </div>
+        <div class="dash-grid">
+          <div class="stat-card c-red">
+            <span class="stat-icon">⚠️</span>
+            <div class="stat-label">高风险缺陷</div>
+            <div class="stat-value text-red">7</div>
+            <div class="stat-sub">待专家复核 3 项</div>
+          </div>
+          <div class="stat-card c-amber">
+            <span class="stat-icon">🔍</span>
+            <div class="stat-label">Qwen识别总数</div>
+            <div class="stat-value text-amber">42</div>
+            <div class="stat-sub">本周新增 +12</div>
+          </div>
+          <div class="stat-card c-green">
+            <span class="stat-icon">✅</span>
+            <div class="stat-label">已处置缺陷</div>
+            <div class="stat-value text-green">28</div>
+            <div class="stat-sub">处置率 66.7%</div>
+          </div>
+          <div class="stat-card c-blue">
+            <span class="stat-icon">🚁</span>
+            <div class="stat-label">无人机飞行时长</div>
+            <div class="stat-value text-blue">126h</div>
+            <div class="stat-sub">本月累计</div>
+          </div>
+        </div>
+
+        <div class="dash-row">
+          <div class="panel-card">
+            <div class="panel-head">
+              待处理任务
+              <div class="ph-actions">
+                <button class="ph-btn" onclick="switchPage('inspection')">查看全部</button>
+              </div>
+            </div>
+            <div class="task-list">
+              <div class="task-item" onclick="switchPage('inspection')">
+                <div class="task-sev sev-high"></div>
+                <div class="task-info">
+                  <div class="task-name">B栋 · 东立面 12F 饰面砖脱落</div>
+                  <div class="task-meta">检测时间: 09:14 · 面积约 0.8m²</div>
+                </div>
+                <span class="task-conf conf-high">高危</span>
+              </div>
+              <div class="task-item" onclick="switchPage('inspection')">
+                <div class="task-sev sev-high"></div>
+                <div class="task-info">
+                  <div class="task-name">B栋 · 南立面 8F 裂缝扩展</div>
+                  <div class="task-meta">检测时间: 09:32 · 长度约 1.2m</div>
+                </div>
+                <span class="task-conf conf-high">高危</span>
+              </div>
+              <div class="task-item" onclick="switchPage('inspection')">
+                <div class="task-sev sev-med"></div>
+                <div class="task-info">
+                  <div class="task-name">A栋 · 西立面 5F 渗水痕迹</div>
+                  <div class="task-meta">检测时间: 10:05 · Qwen置信度 74%</div>
+                </div>
+                <span class="task-conf conf-med">待核</span>
+              </div>
+              <div class="task-item" onclick="switchPage('inspection')">
+                <div class="task-sev sev-med"></div>
+                <div class="task-info">
+                  <div class="task-name">B栋 · 北立面 3F 涂料剥落</div>
+                  <div class="task-meta">检测时间: 10:18 · 面积约 1.4m²</div>
+                </div>
+                <span class="task-conf conf-med">中危</span>
+              </div>
+              <div class="task-item" onclick="switchPage('inspection')">
+                <div class="task-sev sev-low"></div>
+                <div class="task-info">
+                  <div class="task-name">C栋 · 全立面 常规复查</div>
+                  <div class="task-meta">计划时间: 明日 08:00</div>
+                </div>
+                <span class="task-conf conf-low">正常</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              巡检动态
+              <div class="ph-actions"><button class="ph-btn">清空</button></div>
+            </div>
+            <div class="activity-log">
+              <div class="act-item">
+                <div class="act-time">10:41</div>
+                <div class="act-text"><b>Qwen</b> 在 B栋东立面 识别出 <b>1</b> 处新缺陷，置信度 <b>91%</b></div>
+                <span class="act-tag tag-ai">Qwen</span>
+              </div>
+              <div class="act-item">
+                <div class="act-time">10:28</div>
+                <div class="act-text">专家 <b>王工</b> 复核确认 A栋 5F 渗水，已标注</div>
+                <span class="act-tag tag-exp">专家</span>
+              </div>
+              <div class="act-item">
+                <div class="act-time">10:15</div>
+                <div class="act-text">天鉴已结合专家反馈完成 <b>第12轮</b> 模型微调</div>
+                <span class="act-tag tag-sys">训练</span>
+              </div>
+              <div class="act-item">
+                <div class="act-time">09:50</div>
+                <div class="act-text"><b>无人机#2</b> 完成 B栋北立面扫描，生成三维模型</div>
+                <span class="act-tag tag-sys">智巡</span>
+              </div>
+              <div class="act-item">
+                <div class="act-time">09:32</div>
+                <div class="act-text"><b>Qwen</b> 检测到 B栋南立面 裂缝扩展趋势，触发人工介入</div>
+                <span class="act-tag tag-ai">Qwen</span>
+              </div>
+              <div class="act-item">
+                <div class="act-time">09:14</div>
+                <div class="act-text">专家 <b>李工</b> 标记 B栋12F 饰面砖为 <b>立即处置</b></div>
+                <span class="act-tag tag-exp">专家</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inspection Page -->
+      <div class="page" id="page-inspection">
+        <div class="insp-layout" style="flex:1;">
+          <div class="viewer-area">
+            <div class="viewer-toolbar">
+              <button class="tool-btn active" id="btn-3d" onclick="setInspectionViewerMode('3d', true)" type="button">🗺 三维模型</button>
+              <button class="tool-btn" id="btn-ir" onclick="setInspectionViewerMode('ir')" type="button">🔥 热成像</button>
+              <button class="tool-btn" id="btn-rgb" onclick="setInspectionViewerMode('rgb')" type="button">📷 RGB图像</button>
+              <div class="tool-sep"></div>
+              <button class="tool-btn" onclick="showToast('🚁','无人机已重新规划路径')">🚁 无人机规划</button>
+              <button class="tool-btn" onclick="showToast('💾','三维模型已保存')">💾 保存</button>
+              <span class="ml-auto text-xs text-muted mono">建筑: B栋住宅楼 | 采集: 2025-06-12</span>
+            </div>
+            <div class="building-view" id="buildingView">
+              <div class="inspect-photo-stack" id="inspectPhotoStack">
+                <div class="inspect-photo-wrap">
+                  <img class="inspect-photo-img" id="inspectPhotoImg" alt="巡检采集图" decoding="async" />
+                  <div class="inspect-photo-bbox" id="inspectPhotoBBox" title="Qwen 检出区域"></div>
+                  <div class="inspect-ai-label" id="inspectAiLabel" style="display:none"></div>
+                  <div class="inspect-photo-placeholder" id="inspectPhotoPlaceholder" style="display:none"></div>
+                </div>
+                <div class="inspect-photo-caption text-xs text-muted mono" id="inspectPhotoCaption"></div>
+              </div>
+              <svg class="building-svg" viewBox="0 0 600 440" id="buildingSVG">
+                <defs>
+                  <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0a1628"/>
+                    <stop offset="100%" stop-color="#0f1e3a"/>
+                  </linearGradient>
+                  <linearGradient id="buildGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e2d4a"/>
+                    <stop offset="100%" stop-color="#162035"/>
+                  </linearGradient>
+                  <filter id="glow">
+                    <feGaussianBlur stdDeviation="2" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <!-- Sky background -->
+                <rect width="600" height="440" fill="url(#skyGrad)"/>
+                <!-- Ground -->
+                <rect x="0" y="390" width="600" height="50" fill="#0d1520"/>
+                <rect x="0" y="388" width="600" height="3" fill="#1a2d4a"/>
+                <!-- Main building body -->
+                <rect x="100" y="60" width="320" height="330" fill="url(#buildGrad)" rx="2"/>
+                <!-- Floor lines -->
+                <g stroke="#1a2d45" stroke-width="0.8" opacity="0.8">
+                  <line x1="100" y1="88" x2="420" y2="88"/>
+                  <line x1="100" y1="113" x2="420" y2="113"/>
+                  <line x1="100" y1="138" x2="420" y2="138"/>
+                  <line x1="100" y1="163" x2="420" y2="163"/>
+                  <line x1="100" y1="188" x2="420" y2="188"/>
+                  <line x1="100" y1="213" x2="420" y2="213"/>
+                  <line x1="100" y1="238" x2="420" y2="238"/>
+                  <line x1="100" y1="263" x2="420" y2="263"/>
+                  <line x1="100" y1="288" x2="420" y2="288"/>
+                  <line x1="100" y1="313" x2="420" y2="313"/>
+                  <line x1="100" y1="338" x2="420" y2="338"/>
+                  <line x1="100" y1="363" x2="420" y2="363"/>
+                </g>
+                <!-- Column lines -->
+                <g stroke="#1a2d45" stroke-width="0.8" opacity="0.8">
+                  <line x1="180" y1="60" x2="180" y2="390"/>
+                  <line x1="260" y1="60" x2="260" y2="390"/>
+                  <line x1="340" y1="60" x2="340" y2="390"/>
+                </g>
+                <!-- Windows (normal) -->
+                <g fill="#0d1f38" stroke="#1e3050" stroke-width="0.5">
+                  <!-- Row by row windows -->
+                  <rect x="115" y="68" width="28" height="16" rx="1"/>
+                  <rect x="193" y="68" width="28" height="16" rx="1"/>
+                  <rect x="271" y="68" width="28" height="16" rx="1"/>
+                  <rect x="349" y="68" width="28" height="16" rx="1"/>
+                  <rect x="115" y="93" width="28" height="16" rx="1"/>
+                  <rect x="193" y="93" width="28" height="16" rx="1"/>
+                  <rect x="271" y="93" width="28" height="16" rx="1"/>
+                  <rect x="349" y="93" width="28" height="16" rx="1"/>
+                  <rect x="115" y="118" width="28" height="16" rx="1"/>
+                  <rect x="193" y="118" width="28" height="16" rx="1"/>
+                  <rect x="271" y="118" width="28" height="16" rx="1"/>
+                  <rect x="349" y="118" width="28" height="16" rx="1"/>
+                  <rect x="115" y="143" width="28" height="16" rx="1"/>
+                  <rect x="193" y="143" width="28" height="16" rx="1"/>
+                  <rect x="271" y="143" width="28" height="16" rx="1"/>
+                  <rect x="349" y="143" width="28" height="16" rx="1"/>
+                  <rect x="115" y="168" width="28" height="16" rx="1"/>
+                  <rect x="193" y="168" width="28" height="16" rx="1"/>
+                  <rect x="271" y="168" width="28" height="16" rx="1"/>
+                  <rect x="349" y="168" width="28" height="16" rx="1"/>
+                  <rect x="115" y="193" width="28" height="16" rx="1"/>
+                  <rect x="193" y="193" width="28" height="16" rx="1"/>
+                  <rect x="349" y="193" width="28" height="16" rx="1"/>
+                  <rect x="115" y="218" width="28" height="16" rx="1"/>
+                  <rect x="193" y="218" width="28" height="16" rx="1"/>
+                  <rect x="271" y="218" width="28" height="16" rx="1"/>
+                  <rect x="349" y="218" width="28" height="16" rx="1"/>
+                  <rect x="115" y="243" width="28" height="16" rx="1"/>
+                  <rect x="193" y="243" width="28" height="16" rx="1"/>
+                  <rect x="271" y="243" width="28" height="16" rx="1"/>
+                  <rect x="349" y="243" width="28" height="16" rx="1"/>
+                  <rect x="115" y="268" width="28" height="16" rx="1"/>
+                  <rect x="193" y="268" width="28" height="16" rx="1"/>
+                  <rect x="271" y="268" width="28" height="16" rx="1"/>
+                  <rect x="349" y="268" width="28" height="16" rx="1"/>
+                  <rect x="115" y="293" width="28" height="16" rx="1"/>
+                  <rect x="193" y="293" width="28" height="16" rx="1"/>
+                  <rect x="271" y="293" width="28" height="16" rx="1"/>
+                  <rect x="349" y="293" width="28" height="16" rx="1"/>
+                  <rect x="115" y="318" width="28" height="16" rx="1"/>
+                  <rect x="193" y="318" width="28" height="16" rx="1"/>
+                  <rect x="271" y="318" width="28" height="16" rx="1"/>
+                  <rect x="349" y="318" width="28" height="16" rx="1"/>
+                  <rect x="115" y="343" width="28" height="16" rx="1"/>
+                  <rect x="193" y="343" width="28" height="16" rx="1"/>
+                  <rect x="271" y="343" width="28" height="16" rx="1"/>
+                  <rect x="349" y="343" width="28" height="16" rx="1"/>
+                  <rect x="115" y="368" width="28" height="16" rx="1"/>
+                  <rect x="193" y="368" width="28" height="16" rx="1"/>
+                  <rect x="271" y="368" width="28" height="16" rx="1"/>
+                  <rect x="349" y="368" width="28" height="16" rx="1"/>
+                </g>
+                <!-- Lit windows (random) -->
+                <g fill="#f5d26a" opacity="0.7">
+                  <rect x="116" y="69" width="26" height="14" rx="1"/>
+                  <rect x="272" y="119" width="26" height="14" rx="1"/>
+                  <rect x="350" y="144" width="26" height="14" rx="1"/>
+                  <rect x="116" y="244" width="26" height="14" rx="1"/>
+                  <rect x="194" y="319" width="26" height="14" rx="1"/>
+                  <rect x="272" y="369" width="26" height="14" rx="1"/>
+                </g>
+
+                <!-- Defect 1: Tile spalling (12F, east) - HIGH -->
+                <g id="defect1" class="defect-marker" onclick="selectDefect(1)" style="cursor:pointer">
+                  <rect x="265" y="88" width="32" height="20" rx="2" fill="rgba(239,68,68,0.3)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,2"/>
+                  <rect x="266" y="89" width="30" height="18" rx="1" fill="rgba(239,68,68,0.15)"/>
+                  <circle cx="281" cy="84" r="4" fill="#ef4444" filter="url(#glow)"/>
+                  <text x="281" y="84" text-anchor="middle" dominant-baseline="central" fill="white" font-size="5" font-weight="bold">!</text>
+                  <text x="303" y="95" fill="#ef4444" font-size="7" font-family="monospace">饰面砖脱落</text>
+                  <text x="303" y="104" fill="#ef444480" font-size="6" font-family="monospace">91% · 高危</text>
+                </g>
+
+                <!-- Defect 2: Crack (8F, south) - HIGH -->
+                <g id="defect2" class="defect-marker" onclick="selectDefect(2)" style="cursor:pointer">
+                  <path d="M155 188 L160 200 L155 213" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="2,1"/>
+                  <circle cx="152" cy="188" r="4" fill="#ef4444" filter="url(#glow)"/>
+                  <text x="152" y="188" text-anchor="middle" dominant-baseline="central" fill="white" font-size="5" font-weight="bold">!</text>
+                  <text x="112" y="196" fill="#ef4444" font-size="7" font-family="monospace" text-anchor="end">裂缝扩展</text>
+                  <text x="112" y="205" fill="#ef444480" font-size="6" font-family="monospace" text-anchor="end">88% · 高危</text>
+                </g>
+
+                <!-- Defect 3: Water stain (3F) - MEDIUM -->
+                <g id="defect3" class="defect-marker" onclick="selectDefect(3)" style="cursor:pointer">
+                  <rect x="192" y="343" width="28" height="18" rx="2" fill="rgba(245,158,11,0.25)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2"/>
+                  <circle cx="207" cy="339" r="4" fill="#f59e0b"/>
+                  <text x="207" y="339" text-anchor="middle" dominant-baseline="central" fill="white" font-size="5" font-weight="bold">~</text>
+                  <text x="225" y="350" fill="#f59e0b" font-size="7" font-family="monospace">涂料剥落</text>
+                  <text x="225" y="359" fill="#f59e0b80" font-size="6" font-family="monospace">76% · 中危</text>
+                </g>
+
+                <!-- Floor labels -->
+                <text x="94" y="100" text-anchor="end" fill="#334155" font-size="7" font-family="monospace">12F</text>
+                <text x="94" y="200" text-anchor="end" fill="#334155" font-size="7" font-family="monospace">8F</text>
+                <text x="94" y="350" text-anchor="end" fill="#334155" font-size="7" font-family="monospace">3F</text>
+                <text x="94" y="380" text-anchor="end" fill="#334155" font-size="7" font-family="monospace">1F</text>
+
+                <!-- Drone -->
+                <g id="drone" transform="translate(480,120)">
+                  <circle cx="0" cy="0" r="10" fill="rgba(6,182,212,0.15)" stroke="#06b6d4" stroke-width="1"/>
+                  <circle cx="0" cy="0" r="3" fill="#06b6d4"/>
+                  <line x1="-8" y1="-8" x2="8" y2="8" stroke="#06b6d4" stroke-width="0.5" opacity="0.5"/>
+                  <line x1="8" y1="-8" x2="-8" y2="8" stroke="#06b6d4" stroke-width="0.5" opacity="0.5"/>
+                  <text x="12" y="-8" fill="#06b6d4" font-size="7" font-family="monospace">UAV#1</text>
+                  <circle cx="0" cy="0" r="15" fill="none" stroke="#06b6d4" stroke-width="0.5" stroke-dasharray="3,3" opacity="0.5">
+                    <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/>
+                  </circle>
+                </g>
+                <line x1="480" y1="130" x2="420" y2="160" stroke="#06b6d4" stroke-width="0.5" stroke-dasharray="4,3" opacity="0.4"/>
+
+                <!-- Scale bar -->
+                <line x1="450" y1="400" x2="530" y2="400" stroke="#334155" stroke-width="1"/>
+                <line x1="450" y1="396" x2="450" y2="404" stroke="#334155" stroke-width="1"/>
+                <line x1="530" y1="396" x2="530" y2="404" stroke="#334155" stroke-width="1"/>
+                <text x="490" y="415" text-anchor="middle" fill="#334155" font-size="7">20 m</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Right detail panel -->
+          <div class="detail-panel">
+            <div class="dp-section">
+              <div class="dp-title">Qwen识别缺陷列表</div>
+              <div class="defect-card sev-h selected" id="dc1" onclick="selectDefect(1)">
+                <div class="dc-header">
+                  <span class="dc-type">饰面砖脱落</span>
+                  <span class="dc-conf text-red mono">91%</span>
+                </div>
+                <div class="dc-loc">📍 东立面 · 12F · 约 0.8m²</div>
+                <div class="conf-bar"><div class="conf-fill" style="width:91%;background:var(--red)"></div></div>
+              </div>
+              <div class="defect-card sev-h" id="dc2" onclick="selectDefect(2)">
+                <div class="dc-header">
+                  <span class="dc-type">裂缝扩展</span>
+                  <span class="dc-conf text-red mono">88%</span>
+                </div>
+                <div class="dc-loc">📍 南立面 · 8F · 长约 1.2m</div>
+                <div class="conf-bar"><div class="conf-fill" style="width:88%;background:var(--red)"></div></div>
+              </div>
+              <div class="defect-card sev-m" id="dc3" onclick="selectDefect(3)">
+                <div class="dc-header">
+                  <span class="dc-type">涂料剥落</span>
+                  <span class="dc-conf text-amber mono">76%</span>
+                </div>
+                <div class="dc-loc">📍 北立面 · 3F · 约 1.4m²</div>
+                <div class="conf-bar"><div class="conf-fill" style="width:76%;background:var(--amber)"></div></div>
+              </div>
+            </div>
+
+            <div class="dp-section" id="conf-section">
+              <div class="dp-title">置信度分析</div>
+              <div class="conf-ring-wrap">
+                <div class="conf-ring">
+                  <svg width="60" height="60" viewBox="0 0 60 60">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(239,68,68,0.15)" stroke-width="5"/>
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="150.8" id="confArc"
+                      stroke-dashoffset="13.6" stroke-linecap="round"/>
+                  </svg>
+                  <div class="conf-ring-val" id="confVal" style="color:var(--red)">91%</div>
+                </div>
+                <div class="conf-ring-info">
+                  <div class="cri-label" id="confLabel">高置信度 — Qwen自动标记</div>
+                  <div class="cri-desc" id="confDesc">置信度&gt;85%，建议直接转入风险评估，人工确认即可</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dp-section">
+              <div class="dp-title">人机决策分配</div>
+              <div class="decision-block">
+                <div class="db-label">本缺陷处理方式</div>
+                <div class="db-options">
+                  <div class="db-opt selected" id="opt-auto" onclick="selectOpt('auto')">
+                    <span class="opt-icon">🤖</span> Qwen自动完成风险评级
+                  </div>
+                  <div class="db-opt" id="opt-collab" onclick="selectOpt('collab')">
+                    <span class="opt-icon">🤝</span> 人机协作复核
+                  </div>
+                  <div class="db-opt" id="opt-manual" onclick="selectOpt('manual')">
+                    <span class="opt-icon">👷</span> 人工专项评估
+                  </div>
+                </div>
+              </div>
+              <button class="action-btn btn-primary" onclick="confirmDecision()">确认并转入风险评估</button>
+              <button class="action-btn btn-secondary" onclick="switchPage('expert')">转专家复核标注</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk Page -->
+      <div class="page" id="page-risk">
+        <div class="risk-layout">
+          <div class="risk-matrix-wrap">
+            <div class="matrix-title" style="display:flex;align-items:center;justify-content:space-between">
+              <span>风险矩阵 — 概率 × 严重度</span>
+              <span style="font-size:11px;color:var(--text3)">● 缺陷位置（点击查看详情）</span>
+            </div>
+            <div style="display:flex;gap:16px;align-items:flex-start">
+              <div style="display:flex;flex-direction:column;gap:0;flex:1">
+                <div style="font-size:10px;color:var(--text3);text-align:center;margin-bottom:4px">← 严重度 →</div>
+                <div style="display:grid;grid-template-columns:50px repeat(4,1fr);grid-template-rows:repeat(4,44px) 24px;gap:3px">
+                  <div style="display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:9px;color:var(--text3)">高</div>
+                  <div class="rm-cell rm-med"></div><div class="rm-cell rm-high"></div><div class="rm-cell rm-high"></div>
+                  <div class="rm-cell rm-crit" style="position:relative">
+                    <div class="rm-dot" onclick="showToast('⚠️','饰面砖脱落: 发生概率高，严重度极高')" title="饰面砖脱落" style="background:#ef4444;box-shadow:0 0 8px #ef4444"></div>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:9px;color:var(--text3)">中高</div>
+                  <div class="rm-cell rm-low"></div><div class="rm-cell rm-med"></div>
+                  <div class="rm-cell rm-high" style="position:relative">
+                    <div class="rm-dot" onclick="showToast('⚠️','裂缝扩展: 发生概率中，严重度高')" style="background:#f59e0b;box-shadow:0 0 6px #f59e0b"></div>
+                  </div>
+                  <div class="rm-cell rm-high"></div>
+                  <div style="display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:9px;color:var(--text3)">中</div>
+                  <div class="rm-cell rm-low"></div><div class="rm-cell rm-low"></div>
+                  <div class="rm-cell rm-med" style="position:relative">
+                    <div class="rm-dot" onclick="showToast('📋','涂料剥落: 中等风险，计划维修')" style="background:#3b82f6;box-shadow:0 0 5px #3b82f6"></div>
+                  </div>
+                  <div class="rm-cell rm-med"></div>
+                  <div style="display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:9px;color:var(--text3)">低</div>
+                  <div class="rm-cell rm-low"></div><div class="rm-cell rm-low"></div><div class="rm-cell rm-low"></div><div class="rm-cell rm-med"></div>
+                  <div></div>
+                  <div style="font-size:9px;color:var(--text3);text-align:center">轻微</div>
+                  <div style="font-size:9px;color:var(--text3);text-align:center">一般</div>
+                  <div style="font-size:9px;color:var(--text3);text-align:center">较重</div>
+                  <div style="font-size:9px;color:var(--text3);text-align:center">严重</div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:120px;margin-top:20px">
+                <div style="display:flex;align-items:center;gap:6px;font-size:11px"><span style="width:12px;height:12px;border-radius:2px;background:rgba(239,68,68,0.3);border:1px solid rgba(239,68,68,0.4);display:inline-block"></span>极高风险</div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:11px"><span style="width:12px;height:12px;border-radius:2px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.2);display:inline-block"></span>高风险</div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:11px"><span style="width:12px;height:12px;border-radius:2px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.2);display:inline-block"></span>中等风险</div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:11px"><span style="width:12px;height:12px;border-radius:2px;background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.2);display:inline-block"></span>低风险</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="risk-list-wrap">
+            <table class="risk-table" style="width:100%">
+              <thead>
+                <tr>
+                  <th>缺陷描述</th>
+                  <th>位置</th>
+                  <th>Qwen置信度</th>
+                  <th>风险等级</th>
+                  <th>建议方案</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="fw500">饰面砖脱落</td>
+                  <td class="text-muted text-sm">东立面 12F</td>
+                  <td><span class="mono" style="color:var(--red)">91%</span></td>
+                  <td><span class="risk-level rl-crit">● 极高</span></td>
+                  <td class="text-sm text-muted">立即封闭区域，72h内修复</td>
+                  <td><button class="recommend-btn" onclick="showRepair('饰面砖脱落')">查看方案</button></td>
+                </tr>
+                <tr>
+                  <td class="fw500">裂缝扩展</td>
+                  <td class="text-muted text-sm">南立面 8F</td>
+                  <td><span class="mono" style="color:var(--red)">88%</span></td>
+                  <td><span class="risk-level rl-high">● 高</span></td>
+                  <td class="text-sm text-muted">监测扩展速率，14天内处置</td>
+                  <td><button class="recommend-btn" onclick="showRepair('裂缝扩展')">查看方案</button></td>
+                </tr>
+                <tr>
+                  <td class="fw500">渗水痕迹</td>
+                  <td class="text-muted text-sm">西立面 5F</td>
+                  <td><span class="mono" style="color:var(--amber)">74%</span></td>
+                  <td><span class="risk-level rl-high">● 高</span></td>
+                  <td class="text-sm text-muted">专家核查水源，修缮防水层</td>
+                  <td><button class="recommend-btn" onclick="showRepair('渗水痕迹')">查看方案</button></td>
+                </tr>
+                <tr>
+                  <td class="fw500">涂料剥落</td>
+                  <td class="text-muted text-sm">北立面 3F</td>
+                  <td><span class="mono" style="color:var(--amber)">76%</span></td>
+                  <td><span class="risk-level rl-med">● 中</span></td>
+                  <td class="text-sm text-muted">纳入年度维修计划</td>
+                  <td><button class="recommend-btn" onclick="showRepair('涂料剥落')">查看方案</button></td>
+                </tr>
+                <tr>
+                  <td class="fw500">密封胶老化</td>
+                  <td class="text-muted text-sm">东立面 2-4F</td>
+                  <td><span class="mono" style="color:var(--green)">65%</span></td>
+                  <td><span class="risk-level rl-low">● 低</span></td>
+                  <td class="text-sm text-muted">下次维保时更换</td>
+                  <td><button class="recommend-btn" onclick="showRepair('密封胶老化')">查看方案</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expert Review Page -->
+      <div class="page" id="page-expert">
+        <div class="expert-layout" style="flex:1;min-height:0;">
+          <div class="annot-area">
+            <div class="viewer-toolbar">
+              <button class="tool-btn active">🔴 高危标注</button>
+              <button class="tool-btn" onclick="setAnnotColor('amber')">🟡 中危标注</button>
+              <button class="tool-btn" onclick="setAnnotColor('blue')">🔵 信息标注</button>
+              <div class="tool-sep"></div>
+              <button class="tool-btn" onclick="showToast('↩️','已撤销上一步标注')">↩ 撤销</button>
+              <button class="tool-btn" onclick="showToast('🗑️','已清空所有标注')">🗑 清空</button>
+              <span class="ml-auto text-xs text-muted">B栋东立面 · 图像编号 IMG-0047</span>
+            </div>
+            <div class="annot-canvas-wrap" id="annotWrap">
+              <!-- Simulated building image with annotations -->
+              <svg width="100%" height="100%" viewBox="0 0 640 380" style="position:absolute;inset:0">
+                <rect width="640" height="380" fill="#06080f"/>
+                <!-- Building facade representation -->
+                <rect x="40" y="20" width="560" height="340" fill="#0d1520"/>
+                <g stroke="#162030" stroke-width="0.5">
+                  <line x1="40" y1="48" x2="600" y2="48"/>
+                  <line x1="40" y1="76" x2="600" y2="76"/>
+                  <line x1="40" y1="104" x2="600" y2="104"/>
+                  <line x1="40" y1="132" x2="600" y2="132"/>
+                  <line x1="40" y1="160" x2="600" y2="160"/>
+                  <line x1="40" y1="188" x2="600" y2="188"/>
+                  <line x1="40" y1="216" x2="600" y2="216"/>
+                  <line x1="40" y1="244" x2="600" y2="244"/>
+                  <line x1="40" y1="272" x2="600" y2="272"/>
+                  <line x1="40" y1="300" x2="600" y2="300"/>
+                  <line x1="40" y1="328" x2="600" y2="328"/>
+                  <line x1="160" y1="20" x2="160" y2="360"/>
+                  <line x1="280" y1="20" x2="280" y2="360"/>
+                  <line x1="400" y1="20" x2="400" y2="360"/>
+                  <line x1="520" y1="20" x2="520" y2="360"/>
+                </g>
+                <!-- Windows -->
+                <g fill="#0a1525" stroke="#1a2d40" stroke-width="0.5">
+                  <rect x="55" y="26" width="40" height="18"/><rect x="175" y="26" width="40" height="18"/>
+                  <rect x="295" y="26" width="40" height="18"/><rect x="415" y="26" width="40" height="18"/>
+                  <rect x="535" y="26" width="40" height="18"/>
+                  <rect x="55" y="54" width="40" height="18"/><rect x="175" y="54" width="40" height="18"/>
+                  <rect x="295" y="54" width="40" height="18"/><rect x="415" y="54" width="40" height="18"/>
+                  <rect x="535" y="54" width="40" height="18"/>
+                  <rect x="55" y="82" width="40" height="18"/><rect x="175" y="82" width="40" height="18"/>
+                  <rect x="295" y="82" width="40" height="18"/><rect x="415" y="82" width="40" height="18"/>
+                  <rect x="535" y="82" width="40" height="18"/>
+                  <rect x="55" y="110" width="40" height="18"/><rect x="175" y="110" width="40" height="18"/>
+                  <rect x="295" y="110" width="40" height="18"/><rect x="415" y="110" width="40" height="18"/>
+                  <rect x="535" y="110" width="40" height="18"/>
+                  <rect x="55" y="138" width="40" height="18"/><rect x="175" y="138" width="40" height="18"/>
+                  <rect x="295" y="138" width="40" height="18"/><rect x="415" y="138" width="40" height="18"/>
+                  <rect x="535" y="138" width="40" height="18"/>
+                </g>
+                <!-- Lit windows -->
+                <rect x="56" y="27" width="38" height="16" fill="#e8c84a" opacity="0.5"/>
+                <rect x="296" y="55" width="38" height="16" fill="#e8c84a" opacity="0.4"/>
+                <rect x="416" y="111" width="38" height="16" fill="#e8c84a" opacity="0.45"/>
+
+                <!-- AI Annotation boxes -->
+                <rect x="280" y="26" width="46" height="22" fill="rgba(239,68,68,0.15)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,2"/>
+                <text x="282" y="23" fill="#ef4444" font-size="8" font-family="monospace">Qwen: 饰面砖脱落 91%</text>
+
+                <!-- Expert annotation (painted area) -->
+                <rect x="275" y="24" width="56" height="26" fill="none" stroke="#ef4444" stroke-width="2"/>
+                <rect x="275" y="4" width="90" height="16" rx="2" fill="#ef4444"/>
+                <text x="279" y="14" fill="white" font-size="8" font-family="monospace">专家确认: 需立即处置</text>
+
+                <!-- Measurement lines -->
+                <line x1="275" y1="52" x2="331" y2="52" stroke="#06b6d4" stroke-width="1"/>
+                <line x1="275" y1="48" x2="275" y2="56" stroke="#06b6d4" stroke-width="1"/>
+                <line x1="331" y1="48" x2="331" y2="56" stroke="#06b6d4" stroke-width="1"/>
+                <text x="303" y="62" text-anchor="middle" fill="#06b6d4" font-size="7" font-family="monospace">≈0.8m</text>
+
+                <!-- Zoom indicator -->
+                <rect x="555" y="330" width="75" height="40" rx="3" fill="rgba(0,0,0,0.5)" stroke="#1a2d40" stroke-width="0.5"/>
+                <text x="560" y="342" fill="#334155" font-size="7">12F / 东立面</text>
+                <text x="560" y="354" fill="#334155" font-size="7">IMG-0047</text>
+                <text x="560" y="365" fill="#334155" font-size="7">2025-06-12</text>
+              </svg>
+            </div>
+            <div class="annot-toolbar">
+              <span class="text-xs text-muted">标注模式</span>
+              <button class="tool-btn active">矩形框选</button>
+              <button class="tool-btn">测量工具</button>
+              <button class="tool-btn">文字标注</button>
+              <div class="tool-sep"></div>
+              <button class="action-btn btn-primary" style="width:auto;padding:5px 16px;margin:0" onclick="submitFeedback()">提交专家意见</button>
+            </div>
+          </div>
+
+          <!-- Feedback panel -->
+          <div class="annot-panel">
+            <div class="dp-section">
+              <div class="dp-title">当前图像信息</div>
+              <div style="font-size:12.5px;font-weight:500;margin-bottom:4px">饰面砖脱落 · 12F</div>
+              <div style="font-size:11px;color:var(--text3);line-height:1.6">
+                B栋东立面 · Qwen置信度 91%<br>
+                检测时间: 2025-06-12 09:14
+              </div>
+            </div>
+
+            <div class="feedback-form">
+              <div class="dp-title">专家复核意见</div>
+
+              <div class="form-group">
+                <label class="form-label">缺陷类型确认</label>
+                <select class="form-select">
+                  <option>饰面砖脱落 ✓（与AI一致）</option>
+                  <option>饰面砖开裂（修正）</option>
+                  <option>砂浆层脱落（修正）</option>
+                  <option>其他（填写）</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">实际严重程度</label>
+                <select class="form-select">
+                  <option>极高 — 需立即处置</option>
+                  <option>高 — 14天内处置</option>
+                  <option>中 — 纳入计划</option>
+                  <option>低 — 常规监控</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Qwen置信度评价
+                  <span class="mono text-xs" style="float:right;color:var(--accent2)" id="confSliderVal">与AI一致 (91%)</span>
+                </label>
+                <div class="slider-wrap">
+                  <input type="range" class="slider" min="0" max="100" value="91"
+                    style="--val:91%" id="confSlider"
+                    oninput="updateSlider(this)">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">专家备注</label>
+                <textarea class="form-textarea" placeholder="可记录目视确认情况、现场特殊情况、建议处置细节等...">脱落面积约0.8m²，位于12层角部，下方为人行通道，存在高坠风险，建议立即封闭下方区域并72小时内完成修复。</textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">维修优先级</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                  <div class="db-opt selected" style="text-align:center;justify-content:center">🚨 立即处置</div>
+                  <div class="db-opt" style="text-align:center;justify-content:center" onclick="selectPriority(this)">📅 计划维修</div>
+                  <div class="db-opt" style="text-align:center;justify-content:center" onclick="selectPriority(this)">👁 持续监控</div>
+                  <div class="db-opt" style="text-align:center;justify-content:center" onclick="selectPriority(this)">✅ 无需处理</div>
+                </div>
+              </div>
+
+              <button class="action-btn btn-primary" onclick="submitFeedback()">提交并触发模型训练</button>
+            </div>
+
+            <div class="train-section">
+              <div class="dp-title">近期模型训练记录</div>
+              <div class="train-item">
+                <span>🧠</span> 第12轮微调完成
+                <span class="train-num">+1.2% mAP</span>
+              </div>
+              <div class="train-item">
+                <span>📊</span> 新增标注样本
+                <span class="train-num">+47条</span>
+              </div>
+              <div class="train-item">
+                <span>✅</span> 裂缝类精度提升
+                <span class="train-num">87→91%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Work Order Page -->
+      <div class="page" id="page-workorder">
+        <div class="wo-layout" style="flex:1;">
+          <div class="wo-main">
+            <!-- Stats row -->
+            <div class="wo-stats">
+              <div class="wo-stat">
+                <div>
+                  <div class="wo-stat-val text-red">4</div>
+                  <div class="wo-stat-label">🚨 待处理</div>
+                </div>
+              </div>
+              <div class="wo-stat">
+                <div>
+                  <div class="wo-stat-val text-amber">3</div>
+                  <div class="wo-stat-label">🔧 施工中</div>
+                </div>
+              </div>
+              <div class="wo-stat">
+                <div>
+                  <div class="wo-stat-val" style="color:var(--purple)">2</div>
+                  <div class="wo-stat-label">🔍 待验收</div>
+                </div>
+              </div>
+              <div class="wo-stat">
+                <div>
+                  <div class="wo-stat-val text-green">11</div>
+                  <div class="wo-stat-label">✅ 已完成</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter bar -->
+            <div class="wo-filterbar">
+              <button class="wo-filter-btn active" onclick="filterWO(this,'all')">全部 (20)</button>
+              <button class="wo-filter-btn" onclick="filterWO(this,'pending')">🚨 待处理</button>
+              <button class="wo-filter-btn" onclick="filterWO(this,'progress')">🔧 施工中</button>
+              <button class="wo-filter-btn" onclick="filterWO(this,'review')">🔍 待验收</button>
+              <button class="wo-filter-btn" onclick="filterWO(this,'done')">✅ 已完成</button>
+              <button class="action-btn btn-primary" style="width:auto;padding:5px 16px;margin:0;margin-left:auto;font-size:12px" onclick="showToast('📋','新工单已创建')">＋ 新建工单</button>
+            </div>
+
+            <!-- WO Card 1: PENDING HIGH -->
+            <div class="wo-card selected" id="woc1" onclick="selectWO(1)">
+              <div class="wo-card-head">
+                <span class="wo-id">WO-2025-0047</span>
+                <span class="wo-type">B栋东立面 · 12F 饰面砖脱落</span>
+                <span class="wo-status ws-pending">🚨 待处理</span>
+              </div>
+              <div class="wo-card-body">
+                <div>
+                  <div class="wo-field-label">责任单位</div>
+                  <div class="wo-field-val">深维建筑修缮公司</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">预计工期</div>
+                  <div class="wo-field-val">3–5 个工作日</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">预算上限</div>
+                  <div class="wo-field-val text-amber">¥ 15,000</div>
+                </div>
+              </div>
+              <div class="wo-card-foot">
+                <span style="font-size:10.5px;color:var(--text3)">进度</span>
+                <div class="wo-prog-bar"><div class="wo-prog-fill" style="width:8%;background:var(--red)"></div></div>
+                <span class="wo-prog-text">8%</span>
+                <span style="font-size:10px;color:var(--text3)">创建: 今日 10:42</span>
+              </div>
+            </div>
+
+            <!-- WO Card 2: IN PROGRESS -->
+            <div class="wo-card" id="woc2" onclick="selectWO(2)">
+              <div class="wo-card-head">
+                <span class="wo-id">WO-2025-0045</span>
+                <span class="wo-type">B栋南立面 · 8F 裂缝扩展</span>
+                <span class="wo-status ws-progress">🔧 施工中</span>
+              </div>
+              <div class="wo-card-body">
+                <div>
+                  <div class="wo-field-label">责任单位</div>
+                  <div class="wo-field-val">恒固结构加固所</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">预计工期</div>
+                  <div class="wo-field-val">7–14 个工作日</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">已用预算</div>
+                  <div class="wo-field-val text-amber">¥ 8,200</div>
+                </div>
+              </div>
+              <div class="wo-card-foot">
+                <span style="font-size:10.5px;color:var(--text3)">进度</span>
+                <div class="wo-prog-bar"><div class="wo-prog-fill" style="width:55%;background:var(--amber)"></div></div>
+                <span class="wo-prog-text">55%</span>
+                <span style="font-size:10px;color:var(--text3)">更新: 今日 09:20</span>
+              </div>
+            </div>
+
+            <!-- WO Card 3: REVIEW -->
+            <div class="wo-card" id="woc3" onclick="selectWO(3)">
+              <div class="wo-card-head">
+                <span class="wo-id">WO-2025-0041</span>
+                <span class="wo-type">A栋西立面 · 5F 渗水修缮</span>
+                <span class="wo-status ws-review" style="background:rgba(139,92,246,0.12);color:#c4b5fd">🔍 待验收</span>
+              </div>
+              <div class="wo-card-body">
+                <div>
+                  <div class="wo-field-label">责任单位</div>
+                  <div class="wo-field-val">顺达防水工程队</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">完工时间</div>
+                  <div class="wo-field-val">昨日 17:30</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">实际费用</div>
+                  <div class="wo-field-val text-green">¥ 5,800</div>
+                </div>
+              </div>
+              <div class="wo-card-foot">
+                <span style="font-size:10.5px;color:var(--text3)">进度</span>
+                <div class="wo-prog-bar"><div class="wo-prog-fill" style="width:90%;background:var(--purple)"></div></div>
+                <span class="wo-prog-text">90%</span>
+                <button class="recommend-btn" style="margin-left:auto" onclick="advanceWO(3)">无人机复检</button>
+              </div>
+            </div>
+
+            <!-- WO Card 4: DONE -->
+            <div class="wo-card" id="woc4" onclick="selectWO(4)">
+              <div class="wo-card-head">
+                <span class="wo-id">WO-2025-0038</span>
+                <span class="wo-type">B栋北立面 · 3F 涂料剥落修补</span>
+                <span class="wo-status ws-done">✅ 已完成</span>
+              </div>
+              <div class="wo-card-body">
+                <div>
+                  <div class="wo-field-label">责任单位</div>
+                  <div class="wo-field-val">立美外墙涂装</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">完工时间</div>
+                  <div class="wo-field-val">2025-06-10</div>
+                </div>
+                <div>
+                  <div class="wo-field-label">结算费用</div>
+                  <div class="wo-field-val text-green">¥ 2,400</div>
+                </div>
+              </div>
+              <div class="wo-card-foot">
+                <span style="font-size:10.5px;color:var(--text3)">进度</span>
+                <div class="wo-prog-bar"><div class="wo-prog-fill" style="width:100%;background:var(--green)"></div></div>
+                <span class="wo-prog-text">100%</span>
+                <span style="font-size:10px;color:var(--green)">无人机复检通过</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Work Order Detail Sidebar -->
+          <div class="wo-sidebar" id="woDetailSidebar">
+            <div class="wo-detail-head">
+              <div class="wo-detail-title" id="woDetailTitle">B栋东立面 · 12F 饰面砖脱落</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                <span class="wo-id" id="woDetailId">WO-2025-0047</span>
+                <span class="wo-status ws-pending" id="woDetailStatus">🚨 待处理</span>
+              </div>
+            </div>
+
+            <div class="wo-detail-section">
+              <div class="wo-detail-sec-label">基本信息</div>
+              <div class="wo-detail-grid" id="woDetailInfo">
+                <div class="wo-detail-item">
+                  <div class="wo-di-label">缺陷类型</div>
+                  <div class="wo-di-val">饰面砖脱落</div>
+                </div>
+                <div class="wo-detail-item">
+                  <div class="wo-di-label">风险等级</div>
+                  <div class="wo-di-val text-red">极高</div>
+                </div>
+                <div class="wo-detail-item">
+                  <div class="wo-di-label">责任单位</div>
+                  <div class="wo-di-val">深维建筑修缮</div>
+                </div>
+                <div class="wo-detail-item">
+                  <div class="wo-di-label">负责人</div>
+                  <div class="wo-di-val">陈师傅</div>
+                </div>
+                <div class="wo-detail-item">
+                  <div class="wo-di-label">预算上限</div>
+                  <div class="wo-di-val text-amber">¥ 15,000</div>
+                </div>
+                <div class="wo-detail-item">
+                  <div class="wo-di-label">计划完工</div>
+                  <div class="wo-di-val">2025-06-17</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wo-detail-section">
+              <div class="wo-detail-sec-label">流转进度</div>
+              <div class="wo-timeline" id="woTimeline">
+                <div class="wt-item">
+                  <div class="wt-dot wt-done">✓</div>
+                  <div><div class="wt-step">Qwen缺陷识别</div><div class="wt-meta">今日 09:14 · 置信度 91%</div></div>
+                </div>
+                <div class="wt-item">
+                  <div class="wt-dot wt-done">✓</div>
+                  <div><div class="wt-step">专家确认</div><div class="wt-meta">今日 10:28 · 王工确认极高风险</div></div>
+                </div>
+                <div class="wt-item">
+                  <div class="wt-dot wt-active"></div>
+                  <div><div class="wt-step" style="color:var(--accent2)">工单派发</div><div class="wt-meta">今日 10:42 · 等待承接</div></div>
+                </div>
+                <div class="wt-item">
+                  <div class="wt-dot wt-wait"></div>
+                  <div><div class="wt-step" style="color:var(--text3)">施工执行</div><div class="wt-meta">待开始</div></div>
+                </div>
+                <div class="wt-item">
+                  <div class="wt-dot wt-wait"></div>
+                  <div><div class="wt-step" style="color:var(--text3)">无人机复检</div><div class="wt-meta">待安排</div></div>
+                </div>
+                <div class="wt-item">
+                  <div class="wt-dot wt-wait"></div>
+                  <div><div class="wt-step" style="color:var(--text3)">归档结案</div><div class="wt-meta">待完成</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wo-actions">
+              <button class="action-btn btn-primary" onclick="advanceWO(1)">推进至下一阶段</button>
+              <button class="action-btn btn-secondary" onclick="showToast('📞','通知已发送至责任单位')">通知责任单位</button>
+              <button class="action-btn btn-secondary" onclick="showToast('📄','工单报告已导出')">导出工单报告</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Panel placeholder for non-inspection pages (hidden) -->
+    <div style="display:none"></div>
+  </div>
+</div>
+
+<!-- ========== DATA MANAGEMENT PAGE (injected outside .app for full layout) ========== -->
+<style>
+  /* z-index 需高于主内容区内部 stacking，且低于弹窗(100)/Toast(200)/通知(500) */
+  #page-data-overlay {
+    display:none; position:fixed; inset:52px 0 0 220px; z-index:85;
+    background:var(--bg); flex-direction:column; min-height:0; overflow:hidden;
+    box-shadow:inset 1px 0 0 var(--border);
+  }
+  #page-data-overlay.active { display:flex; flex-direction:column; }
+</style>
+<div id="page-data-overlay">
+  <div class="data-layout" style="flex:1;min-height:0;">
+    <div class="data-main">
+
+      <!-- KPI row -->
+      <div class="data-kpi-row">
+        <div class="data-kpi">
+          <div class="data-kpi-val text-blue">247</div>
+          <div class="data-kpi-label">📁 归档巡检批次</div>
+          <div class="data-kpi-trend trend-up">↑ 本月 +18</div>
+        </div>
+        <div class="data-kpi">
+          <div class="data-kpi-val text-amber">1,384</div>
+          <div class="data-kpi-label">🔍 累计缺陷记录</div>
+          <div class="data-kpi-trend trend-up">↑ 本周 +47</div>
+        </div>
+        <div class="data-kpi">
+          <div class="data-kpi-val text-green">91.2%</div>
+          <div class="data-kpi-label">🤖 Qwen识别准确率</div>
+          <div class="data-kpi-trend trend-down">↑ 较上月 +3.1%</div>
+        </div>
+        <div class="data-kpi">
+          <div class="data-kpi-val" style="color:var(--cyan)">38.4GB</div>
+          <div class="data-kpi-label">💾 影像数据总量</div>
+          <div class="data-kpi-trend" style="color:var(--text3)">可用空间 61.6GB</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="chart-row">
+        <!-- Defect trend line chart -->
+        <div class="chart-card">
+          <div class="chart-head">
+            缺陷识别趋势（近6个月）
+            <div class="chart-tabs">
+              <span class="chart-tab active" onclick="setChartTab(this,'monthly')">月度</span>
+              <span class="chart-tab" onclick="setChartTab(this,'weekly')">周度</span>
+            </div>
+          </div>
+          <div class="chart-body">
+            <svg class="chart-svg" viewBox="0 0 310 140" id="trendChart">
+              <!-- Grid lines -->
+              <g stroke="rgba(255,255,255,0.05)" stroke-width="0.5">
+                <line x1="30" y1="10" x2="300" y2="10"/>
+                <line x1="30" y1="38" x2="300" y2="38"/>
+                <line x1="30" y1="66" x2="300" y2="66"/>
+                <line x1="30" y1="94" x2="300" y2="94"/>
+                <line x1="30" y1="122" x2="300" y2="122"/>
+              </g>
+              <!-- Y axis labels -->
+              <text x="26" y="13" text-anchor="end" font-size="8" fill="#64748b">50</text>
+              <text x="26" y="41" text-anchor="end" font-size="8" fill="#64748b">40</text>
+              <text x="26" y="69" text-anchor="end" font-size="8" fill="#64748b">30</text>
+              <text x="26" y="97" text-anchor="end" font-size="8" fill="#64748b">20</text>
+              <text x="26" y="125" text-anchor="end" font-size="8" fill="#64748b">10</text>
+              <!-- X axis labels -->
+              <text x="57" y="136" text-anchor="middle" font-size="8" fill="#64748b">1月</text>
+              <text x="111" y="136" text-anchor="middle" font-size="8" fill="#64748b">2月</text>
+              <text x="165" y="136" text-anchor="middle" font-size="8" fill="#64748b">3月</text>
+              <text x="219" y="136" text-anchor="middle" font-size="8" fill="#64748b">4月</text>
+              <text x="273" y="136" text-anchor="middle" font-size="8" fill="#64748b">5月</text>
+              <!-- AI detected line (blue) -->
+              <defs>
+                <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M57,94 L111,80 L165,55 L219,43 L273,22" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M57,94 L111,80 L165,55 L219,43 L273,22 L273,122 L57,122 Z" fill="url(#lineGrad)"/>
+              <!-- Expert confirmed line (green) -->
+              <path d="M57,108 L111,97 L165,75 L219,64 L273,50" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4,2"/>
+              <!-- Data points -->
+              <circle cx="57" cy="94" r="3" fill="#3b82f6"/>
+              <circle cx="111" cy="80" r="3" fill="#3b82f6"/>
+              <circle cx="165" cy="55" r="3" fill="#3b82f6"/>
+              <circle cx="219" cy="43" r="3" fill="#3b82f6"/>
+              <circle cx="273" cy="22" r="3" fill="#3b82f6"/>
+              <!-- Legend -->
+              <line x1="30" y1="128" x2="46" y2="128" stroke="#3b82f6" stroke-width="2"/>
+              <text x="49" y="131" font-size="7.5" fill="#94a3b8">Qwen识别总数</text>
+              <line x1="100" y1="128" x2="116" y2="128" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,2"/>
+              <text x="119" y="131" font-size="7.5" fill="#94a3b8">专家确认数</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Defect type bar chart -->
+        <div class="chart-card">
+          <div class="chart-head">
+            缺陷类型分布
+            <span style="font-size:11px;color:var(--text3)">累计 1,384 条</span>
+          </div>
+          <div class="chart-body">
+            <svg class="chart-svg" viewBox="0 0 310 140">
+              <!-- Bars -->
+              <!-- 饰面砖脱落 38% -->
+              <rect x="30" y="18" width="170" height="18" rx="3" fill="rgba(239,68,68,0.7)"/>
+              <text x="206" y="31" font-size="9" fill="#ef4444">526 (38%)</text>
+              <text x="28" y="13" font-size="8.5" fill="#94a3b8">饰面砖脱落</text>
+              <!-- 裂缝扩展 24% -->
+              <rect x="30" y="48" width="108" height="18" rx="3" fill="rgba(245,158,11,0.7)"/>
+              <text x="144" y="61" font-size="9" fill="#f59e0b">332 (24%)</text>
+              <text x="28" y="43" font-size="8.5" fill="#94a3b8">裂缝扩展</text>
+              <!-- 渗水痕迹 19% -->
+              <rect x="30" y="78" width="86" height="18" rx="3" fill="rgba(59,130,246,0.7)"/>
+              <text x="122" y="91" font-size="9" fill="#60a5fa">263 (19%)</text>
+              <text x="28" y="73" font-size="8.5" fill="#94a3b8">渗水痕迹</text>
+              <!-- 涂料剥落 12% -->
+              <rect x="30" y="108" width="54" height="18" rx="3" fill="rgba(34,197,94,0.6)"/>
+              <text x="90" y="121" font-size="9" fill="#22c55e">166 (12%)</text>
+              <text x="28" y="103" font-size="8.5" fill="#94a3b8">涂料剥落</text>
+              <!-- 其他 7% -->
+              <rect x="30" y="131" width="31" height="5" rx="2" fill="rgba(100,116,139,0.5)"/>
+              <text x="67" y="138" font-size="8" fill="#64748b">其他 7%</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Archive records table -->
+      <div class="arch-table-wrap">
+        <div class="arch-toolbar">
+          <div class="arch-search-wrap">
+            <span class="arch-search-icon">🔍</span>
+            <input class="arch-search" type="text" placeholder="搜索建筑、缺陷类型..." oninput="filterArchive(this.value)">
+          </div>
+          <button class="wo-filter-btn active" onclick="archFilter(this,'all')">全部</button>
+          <button class="wo-filter-btn" onclick="archFilter(this,'high')">高危</button>
+          <button class="wo-filter-btn" onclick="archFilter(this,'medium')">中危</button>
+          <button class="wo-filter-btn" onclick="archFilter(this,'low')">低危</button>
+          <button class="action-btn btn-primary" style="width:auto;padding:5px 14px;margin:0;margin-left:auto;font-size:11.5px" onclick="openExportPanel()">📤 导出报告</button>
+        </div>
+        <div class="arch-table-scroll">
+          <table class="arch-table" id="archTable">
+            <thead>
+              <tr>
+                <th onclick="sortArch('id')">巡检编号 <span class="sort-icon">⇅</span></th>
+                <th onclick="sortArch('building')">建筑 <span class="sort-icon">⇅</span></th>
+                <th onclick="sortArch('date')">巡检日期 <span class="sort-icon">↓</span></th>
+                <th onclick="sortArch('defects')">识别缺陷 <span class="sort-icon">⇅</span></th>
+                <th onclick="sortArch('risk')">最高风险 <span class="sort-icon">⇅</span></th>
+                <th>Qwen置信度</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="archBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export sidebar -->
+    <div class="data-sidebar" id="exportSidebar">
+      <div class="export-panel-head">📤 报告导出中心</div>
+
+      <div class="export-section">
+        <div class="export-sec-label">导出范围</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="radio" name="exportScope" value="selected" style="accent-color:var(--accent)"> 当前选中记录
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="radio" name="exportScope" value="filtered" checked style="accent-color:var(--accent)"> 当前筛选结果
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="radio" name="exportScope" value="all" style="accent-color:var(--accent)"> 全部历史数据
+          </label>
+        </div>
+      </div>
+
+      <div class="export-section">
+        <div class="export-sec-label">报告类型</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="checkbox" checked style="accent-color:var(--accent)"> 缺陷汇总报告
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="checkbox" checked style="accent-color:var(--accent)"> 风险评估报告
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="checkbox" style="accent-color:var(--accent)"> AI模型评估报告
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+            <input type="checkbox" style="accent-color:var(--accent)"> 维修工单汇总
+          </label>
+        </div>
+      </div>
+
+      <div class="export-section">
+        <div class="export-sec-label">导出格式</div>
+        <div class="export-fmt-grid">
+          <div class="export-fmt-btn selected" onclick="selectFmt(this)" data-fmt="pdf">
+            <span class="export-fmt-icon">📄</span>
+            <span class="export-fmt-name">PDF</span>
+            <span class="export-fmt-desc">正式报告</span>
+          </div>
+          <div class="export-fmt-btn" onclick="selectFmt(this)" data-fmt="excel">
+            <span class="export-fmt-icon">📊</span>
+            <span class="export-fmt-name">Excel</span>
+            <span class="export-fmt-desc">数据分析</span>
+          </div>
+          <div class="export-fmt-btn" onclick="selectFmt(this)" data-fmt="word">
+            <span class="export-fmt-icon">📝</span>
+            <span class="export-fmt-name">Word</span>
+            <span class="export-fmt-desc">可编辑</span>
+          </div>
+          <div class="export-fmt-btn" onclick="selectFmt(this)" data-fmt="json">
+            <span class="export-fmt-icon">🗄</span>
+            <span class="export-fmt-name">JSON</span>
+            <span class="export-fmt-desc">数据接口</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export progress (hidden by default) -->
+      <div class="export-progress" id="exportProgress">
+        <div class="exp-prog-label">
+          <span id="expProgLabel">正在生成报告...</span>
+          <span id="expProgPct" style="font-family:var(--mono);font-size:11px">0%</span>
+        </div>
+        <div class="exp-prog-bar"><div class="exp-prog-fill" id="expProgFill"></div></div>
+        <div class="exp-prog-steps" id="expProgSteps"></div>
+      </div>
+
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:8px" id="exportBtnArea">
+        <button class="action-btn btn-primary" onclick="startExport()">开始导出</button>
+        <button class="action-btn btn-secondary" onclick="showToast('👁','预览功能开发中')">预览报告</button>
+      </div>
+
+      <!-- Recent exports -->
+      <div class="export-section" style="flex:1">
+        <div class="export-sec-label">最近导出</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="background:var(--bg3);border-radius:6px;padding:8px 10px;font-size:11.5px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+              <span style="color:var(--text2)">巡检汇总报告_0612</span>
+              <span style="color:var(--accent2);cursor:pointer" onclick="showToast('📄','正在重新下载...')">↓</span>
+            </div>
+            <div style="color:var(--text3);font-size:10px">PDF · 2.3MB · 今日 08:45</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:6px;padding:8px 10px;font-size:11.5px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+              <span style="color:var(--text2)">风险评估_B栋_0611</span>
+              <span style="color:var(--accent2);cursor:pointer" onclick="showToast('📄','正在重新下载...')">↓</span>
+            </div>
+            <div style="color:var(--text3);font-size:10px">Word · 1.1MB · 昨日 16:20</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:6px;padding:8px 10px;font-size:11.5px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+              <span style="color:var(--text2)">缺陷数据_全量_0610</span>
+              <span style="color:var(--accent2);cursor:pointer" onclick="showToast('📄','正在重新下载...')">↓</span>
+            </div>
+            <div style="color:var(--text3);font-size:10px">Excel · 4.7MB · 2天前</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Notification Panel -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-head">
+    <span class="notif-panel-title">告警通知 <span id="unreadBadge" style="font-size:10px;background:rgba(239,68,68,0.15);color:#fca5a5;padding:1px 6px;border-radius:10px;font-family:var(--mono)">3条未读</span></span>
+    <button class="notif-clear" onclick="markAllRead()">全部已读</button>
+  </div>
+  <div class="notif-list" id="notifList">
+    <div class="notif-item unread" id="notif1">
+      <div class="notif-dot-wrap"><div class="notif-dot nd-red"></div></div>
+      <div class="notif-body">
+        <div class="notif-text"><b>高危告警</b> · B栋东立面12F 饰面砖脱落，Qwen置信度91%，需立即封闭区域</div>
+        <div class="notif-meta"><span>今日 10:42</span><span>🤖 AI自动推送</span></div>
+      </div>
+      <button class="notif-act" onclick="switchPage('workorder');toggleNotifPanel()">处理</button>
+    </div>
+    <div class="notif-item unread" id="notif2">
+      <div class="notif-dot-wrap"><div class="notif-dot nd-red"></div></div>
+      <div class="notif-body">
+        <div class="notif-text"><b>风险升级</b> · B栋南立面8F 裂缝扩展速率加快，建议提前介入专家评估</div>
+        <div class="notif-meta"><span>今日 09:32</span><span>📊 模型预警</span></div>
+      </div>
+      <button class="notif-act" onclick="switchPage('risk');toggleNotifPanel()">查看</button>
+    </div>
+    <div class="notif-item unread" id="notif3">
+      <div class="notif-dot-wrap"><div class="notif-dot nd-amber"></div></div>
+      <div class="notif-body">
+        <div class="notif-text"><b>工单提醒</b> · WO-2025-0041 渗水修缮已完工，请安排无人机复检验收</div>
+        <div class="notif-meta"><span>昨日 17:30</span><span>🔧 施工单位</span></div>
+      </div>
+      <button class="notif-act" onclick="switchPage('workorder');toggleNotifPanel()">验收</button>
+    </div>
+    <div class="notif-item" id="notif4">
+      <div class="notif-dot-wrap"><div class="notif-dot nd-green"></div></div>
+      <div class="notif-body">
+        <div class="notif-text"><b>模型更新</b> · Qwen缺陷识别模型完成第12轮微调，裂缝识别精度提升至91%</div>
+        <div class="notif-meta"><span>今日 10:15</span><span>🧠 天鉴</span></div>
+      </div>
+    </div>
+    <div class="notif-item" id="notif5">
+      <div class="notif-dot-wrap"><div class="notif-dot nd-blue"></div></div>
+      <div class="notif-body">
+        <div class="notif-text"><b>巡检完成</b> · 无人机#2 完成B栋北立面扫描，三维模型已生成</div>
+        <div class="notif-meta"><span>今日 09:50</span><span>🚁 无人机</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="notif-footer">
+    <button class="notif-footer-btn" onclick="switchPage('workorder');toggleNotifPanel()">查看全部工单 →</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">上传无人机巡检数据</div>
+    <div class="modal-sub" id="modalSub">选择数据类型并上传，天鉴将自动进行三维重建与Qwen缺陷识别</div>
+    <div class="modal-grid" id="modalContent">
+      <div class="modal-stat">
+        <div class="ms-label">RGB图像</div>
+        <div class="ms-val text-blue">拖放上传</div>
+      </div>
+      <div class="modal-stat">
+        <div class="ms-label">热成像数据</div>
+        <div class="ms-val text-amber">拖放上传</div>
+      </div>
+      <div class="modal-stat">
+        <div class="ms-label">点云文件</div>
+        <div class="ms-val text-purple">拖放上传</div>
+      </div>
+      <div class="modal-stat">
+        <div class="ms-label">飞行日志</div>
+        <div class="ms-val text-green">自动导入</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">取消</button>
+      <button class="modal-btn modal-btn-primary" onclick="closeModal();showToast('🚁','数据上传成功，Qwen识别进行中...')">开始处理</button>
+    </div>
+  </div>
+</div>
+
+<!-- Repair Modal -->
+<div class="modal-overlay" id="repairModal" onclick="closeRepair(event)">
+  <div class="modal">
+    <div class="modal-title" id="repairTitle">维修方案推荐</div>
+    <div class="modal-sub" id="repairDesc">基于缺陷类型、位置和风险等级，天鉴推荐以下处置方案</div>
+    <div id="repairContent" style="margin-bottom:16px"></div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="closeRepair()">关闭</button>
+      <button class="modal-btn modal-btn-primary" onclick="closeRepair();showToast('📋','维修工单已生成')">生成工单</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="ai-result-overlay" id="aiResultOverlay" onclick="closeAiResult(event)">
+  <div class="ai-result-box" onclick="event.stopPropagation()">
+    <div class="ai-result-head">
+      <span class="ai-result-title">🤖 Qwen 识别结果</span>
+      <button class="ai-result-close" onclick="closeAiResult()">✕</button>
+    </div>
+    <div class="ai-result-meta" id="aiResultMeta"></div>
+    <div id="aiResultList"></div>
+    <div class="ai-result-footer">
+      <button class="modal-btn modal-btn-primary" onclick="closeAiResult()">查看巡检详情</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span id="toastMsg">操作成功</span>
+</div>
+
+<script src="./srtp-systemprototype.js"></script>
+<script>
+if (!window.__SRTP_CONNECTED__) {
+(function() {
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Page switching
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  // Handle data page overlay
+  const dataOverlay = document.getElementById('page-data-overlay');
+  if (name === 'data') {
+    dataOverlay.classList.add('active');
+    initArchiveTable();
+  } else {
+    dataOverlay.classList.remove('active');
+    document.getElementById('page-' + name).classList.add('active');
+  }
+  document.querySelectorAll('.nav-tab').forEach((t, i) => {
+    const pages = ['dashboard','inspection','risk','expert','workorder','data'];
+    t.classList.toggle('active', pages[i] === name);
+  });
+  document.getElementById('notifPanel').classList.remove('open');
+}
+
+// Building selection
+function selectBuilding(el, name) {
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  showToast('🏢', name + ' 已切换');
+}
+
+// Defect selection
+const defectData = {
+  1: { conf: 91, label: '高置信度 — Qwen自动标记', desc: '置信度>85%，建议直接转入风险评估，人工确认即可', color: 'var(--red)', offset: '13.6' },
+  2: { conf: 88, label: '高置信度 — Qwen自动标记', desc: '置信度>85%，裂缝趋势明显，建议专家确认扩展速率', color: 'var(--red)', offset: '18.1' },
+  3: { conf: 76, label: '中等置信度 — 建议人工复核', desc: '置信度65-85%，建议专家现场确认，可能存在误判', color: 'var(--amber)', offset: '36.2' }
+};
+function selectDefect(id) {
+  document.querySelectorAll('.defect-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('dc' + id).classList.add('selected');
+  const d = defectData[id];
+  document.getElementById('confVal').textContent = d.conf + '%';
+  document.getElementById('confVal').style.color = d.color;
+  document.getElementById('confLabel').textContent = d.label;
+  document.getElementById('confDesc').textContent = d.desc;
+  document.getElementById('confArc').style.stroke = d.color;
+  document.getElementById('confArc').setAttribute('stroke-dashoffset', d.offset);
+}
+
+// Decision options
+function selectOpt(type) {
+  ['auto','collab','manual'].forEach(t => {
+    document.getElementById('opt-' + t).classList.toggle('selected', t === type);
+  });
+}
+function confirmDecision() {
+  showToast('✅', '已确认，缺陷转入风险评估模块');
+  setTimeout(() => switchPage('risk'), 800);
+}
+
+// View toggle
+function toggleView(type) {
+  const labels = { ir: '🔥 热成像视图', rgb: '📷 RGB图像视图' };
+  showToast('👁', labels[type] + ' 已切换');
+}
+
+// Annotation
+let annotColor = 'red';
+function setAnnotColor(c) {
+  annotColor = c;
+  showToast('🖊', '标注颜色已切换');
+}
+function submitFeedback() {
+  showToast('🧠', '专家意见已提交，模型训练已触发');
+}
+
+// Slider
+function updateSlider(el) {
+  const v = el.value;
+  el.style.setProperty('--val', v + '%');
+  document.getElementById('confSliderVal').textContent = '专家评估: ' + v + '%';
+}
+
+// Priority selection
+function selectPriority(el) {
+  el.closest('.form-group').querySelectorAll('.db-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// Modal
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('open');
+}
+
+// Repair modal
+const repairInfo = {
+  '饰面砖脱落': { desc: '高坠风险，立即处置', steps: ['1. 封闭楼下影响区域（警戒线范围≥楼高1/3）','2. 搭设外墙脚手架或使用蜘蛛人作业','3. 清理松动饰面砖，检查基层粘结情况','4. 采用同类型砖重新铺贴，填缝密实','5. 修复后无人机复检确认'], cost: '约 ¥8,000–15,000', time: '3–5 个工作日' },
+  '裂缝扩展': { desc: '结构性风险，专业评估', steps: ['1. 安装裂缝观测标志，连续监测7天','2. 结构工程师现场评估裂缝成因','3. 根据裂缝宽度(<0.3mm注浆，>0.3mm加固)','4. 环氧树脂注浆填充','5. 表面防水封闭处理'], cost: '约 ¥5,000–20,000', time: '根据诊断结果' },
+  '渗水痕迹': { desc: '防水层失效，溯源修复', steps: ['1. 室内排查渗水源头','2. 高压水枪冲洗外墙面','3. 刮除原有老化防水层','4. 涂抹新型聚合物防水涂料（两遍）','5. 闭水试验验收'], cost: '约 ¥3,000–8,000', time: '2–3 个工作日' },
+  '涂料剥落': { desc: '外观修缮，纳入计划', steps: ['1. 铲除起鼓剥落涂层','2. 打磨基层至坚实平整','3. 涂刷封闭底漆（防碱）','4. 批刮外墙腻子一底一面','5. 涂刷同色外墙涂料'], cost: '约 ¥1,500–4,000', time: '1–2 个工作日' },
+  '密封胶老化': { desc: '常规维保，按计划执行', steps: ['1. 清理缝隙中老化密封胶','2. 清洁缝隙基材','3. 填充PE泡沫棒（深缝）','4. 注射中性硅酮密封胶','5. 整形压平，养护24h'], cost: '约 ¥500–2,000', time: '0.5–1 个工作日' }
+};
+function showRepair(type) {
+  const info = repairInfo[type] || { desc: '方案生成中', steps: ['请联系专业工程师'], cost: '待定', time: '待定' };
+  document.getElementById('repairTitle').textContent = '维修方案: ' + type;
+  document.getElementById('repairDesc').textContent = info.desc;
+  document.getElementById('repairContent').innerHTML = `
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px">
+      ${info.steps.map(s => `<div style="font-size:12.5px;padding:4px 0;color:var(--text2);border-bottom:1px solid rgba(255,255,255,0.04)">${s}</div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:4px">预估费用</div>
+        <div style="font-size:14px;font-weight:600;color:var(--amber);font-family:var(--mono)">${info.cost}</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:4px">预计工期</div>
+        <div style="font-size:14px;font-weight:600;color:var(--green);font-family:var(--mono)">${info.time}</div>
+      </div>
+    </div>`;
+  document.getElementById('repairModal').classList.add('open');
+}
+function closeRepair(e) {
+  if (!e || e.target === document.getElementById('repairModal'))
+    document.getElementById('repairModal').classList.remove('open');
+}
+
+// Toast
+let toastTimer;
+function showToast(icon, msg, duration) {
+  clearTimeout(toastTimer);
+  const t = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  const msgEl = document.getElementById('toastMsg');
+  msgEl.innerHTML = String(msg).replace(/\n/g, '<br>');
+  t.classList.add('show');
+  toastTimer = setTimeout(() => t.classList.remove('show'), duration || 2800);
+}
+
+// ========== NOTIFICATION PANEL ==========
+function toggleNotifPanel() {
+  const panel = document.getElementById('notifPanel');
+  panel.classList.toggle('open');
+}
+// Close panel when clicking outside
+document.addEventListener('click', function(e) {
+  const panel = document.getElementById('notifPanel');
+  const bell = document.getElementById('notifBell');
+  if (panel.classList.contains('open') && !panel.contains(e.target) && !bell.contains(e.target)) {
+    panel.classList.remove('open');
+  }
+});
+function markAllRead() {
+  document.querySelectorAll('.notif-item.unread').forEach(el => el.classList.remove('unread'));
+  document.getElementById('notifCount').textContent = '0';
+  document.getElementById('notifCount').classList.add('zero');
+  document.getElementById('unreadBadge').textContent = '全部已读';
+  document.getElementById('unreadBadge').style.background = 'rgba(34,197,94,0.1)';
+  document.getElementById('unreadBadge').style.color = 'var(--green)';
+  showToast('✅', '所有通知已标记为已读');
+}
+
+// ========== WORK ORDER ==========
+const woData = {
+  1: {
+    title: 'B栋东立面 · 12F 饰面砖脱落', id: 'WO-2025-0047', status: '🚨 待处理', statusClass: 'ws-pending',
+    info: [
+      {l:'缺陷类型',v:'饰面砖脱落',c:''},{l:'风险等级',v:'极高',c:'text-red'},
+      {l:'责任单位',v:'深维建筑修缮',c:''},{l:'负责人',v:'陈师傅',c:''},
+      {l:'预算上限',v:'¥ 15,000',c:'text-amber'},{l:'计划完工',v:'2025-06-17',c:''}
+    ],
+    timeline: [
+      {done:true, label:'Qwen缺陷识别', meta:'今日 09:14 · 置信度 91%'},
+      {done:true, label:'专家确认', meta:'今日 10:28 · 王工确认极高风险'},
+      {active:true, label:'工单派发', meta:'今日 10:42 · 等待承接'},
+      {label:'施工执行', meta:'待开始'},
+      {label:'无人机复检', meta:'待安排'},
+      {label:'归档结案', meta:'待完成'}
+    ]
+  },
+  2: {
+    title: 'B栋南立面 · 8F 裂缝扩展', id: 'WO-2025-0045', status: '🔧 施工中', statusClass: 'ws-progress',
+    info: [
+      {l:'缺陷类型',v:'裂缝扩展',c:''},{l:'风险等级',v:'高',c:'text-amber'},
+      {l:'责任单位',v:'恒固结构加固所',c:''},{l:'负责人',v:'张工',c:''},
+      {l:'已用预算',v:'¥ 8,200',c:'text-amber'},{l:'计划完工',v:'2025-06-22',c:''}
+    ],
+    timeline: [
+      {done:true, label:'Qwen缺陷识别', meta:'今日 09:32 · 置信度 88%'},
+      {done:true, label:'专家确认', meta:'今日 10:05 · 王工确认高风险'},
+      {done:true, label:'工单派发', meta:'昨日 14:20 · 已派发'},
+      {active:true, label:'施工执行', meta:'进行中 · 裂缝注浆阶段'},
+      {label:'无人机复检', meta:'待安排'},
+      {label:'归档结案', meta:'待完成'}
+    ]
+  },
+  3: {
+    title: 'A栋西立面 · 5F 渗水修缮', id: 'WO-2025-0041', status: '🔍 待验收', statusClass: 'ws-review',
+    info: [
+      {l:'缺陷类型',v:'渗水痕迹',c:''},{l:'风险等级',v:'高',c:'text-amber'},
+      {l:'责任单位',v:'顺达防水工程队',c:''},{l:'负责人',v:'刘师傅',c:''},
+      {l:'实际费用',v:'¥ 5,800',c:'text-green'},{l:'完工时间',v:'昨日 17:30',c:''}
+    ],
+    timeline: [
+      {done:true, label:'Qwen缺陷识别', meta:'3天前 · 置信度 74%'},
+      {done:true, label:'专家确认', meta:'3天前 · 李工现场核查'},
+      {done:true, label:'工单派发', meta:'2天前 · 已派发'},
+      {done:true, label:'施工执行', meta:'昨日完工 · 防水层重新铺设'},
+      {active:true, label:'无人机复检', meta:'今日待安排'},
+      {label:'归档结案', meta:'待完成'}
+    ]
+  },
+  4: {
+    title: 'B栋北立面 · 3F 涂料剥落修补', id: 'WO-2025-0038', status: '✅ 已完成', statusClass: 'ws-done',
+    info: [
+      {l:'缺陷类型',v:'涂料剥落',c:''},{l:'风险等级',v:'中',c:'text-blue'},
+      {l:'责任单位',v:'立美外墙涂装',c:''},{l:'负责人',v:'王师傅',c:''},
+      {l:'结算费用',v:'¥ 2,400',c:'text-green'},{l:'完工时间',v:'2025-06-10',c:''}
+    ],
+    timeline: [
+      {done:true, label:'Qwen缺陷识别', meta:'5天前 · 置信度 76%'},
+      {done:true, label:'专家确认', meta:'5天前'},
+      {done:true, label:'工单派发', meta:'4天前'},
+      {done:true, label:'施工执行', meta:'2025-06-10 完工'},
+      {done:true, label:'无人机复检', meta:'2025-06-11 通过'},
+      {done:true, label:'归档结案', meta:'2025-06-11 结案'}
+    ]
+  }
+};
+
+function selectWO(id) {
+  document.querySelectorAll('.wo-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('woc'+id).classList.add('selected');
+  const d = woData[id];
+  document.getElementById('woDetailTitle').textContent = d.title;
+  document.getElementById('woDetailId').textContent = d.id;
+  const st = document.getElementById('woDetailStatus');
+  st.textContent = d.status; st.className = 'wo-status ' + d.statusClass;
+  document.getElementById('woDetailInfo').innerHTML = d.info.map(i =>
+    `<div class="wo-detail-item"><div class="wo-di-label">${i.l}</div><div class="wo-di-val ${i.c}">${i.v}</div></div>`
+  ).join('');
+  document.getElementById('woTimeline').innerHTML = d.timeline.map(t => {
+    const dotClass = t.done ? 'wt-done' : t.active ? 'wt-active' : 'wt-wait';
+    const dotContent = t.done ? '✓' : '';
+    const labelStyle = t.active ? 'color:var(--accent2)' : t.done ? '' : 'color:var(--text3)';
+    return `<div class="wt-item">
+      <div class="wt-dot ${dotClass}">${dotContent}</div>
+      <div><div class="wt-step" style="${labelStyle}">${t.label}</div><div class="wt-meta">${t.meta}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function filterWO(btn, filter) {
+  document.querySelectorAll('.wo-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const map = { pending:'ws-pending', progress:'ws-progress', review:'ws-review', done:'ws-done' };
+  document.querySelectorAll('.wo-card').forEach(card => {
+    if (filter === 'all') { card.style.display = ''; return; }
+    const hasStatus = card.querySelector('.' + (map[filter]||''));
+    card.style.display = hasStatus ? '' : 'none';
+  });
+}
+
+function advanceWO(id) {
+  const msgs = {
+    1: '工单已推进：待处理 → 施工中，已通知施工单位',
+    2: '工单已推进：施工中 → 待验收，无人机复检已排期',
+    3: '无人机复检已完成，工单归档结案',
+    4: '工单已是最终状态'
+  };
+  showToast('✅', msgs[id] || '已更新');
+}
+
+// ========== DATA MANAGEMENT ==========
+const archiveData = [
+  { id:'INS-2025-0247', building:'B栋住宅楼', date:'2025-06-12', defects:3, risk:'极高', conf:91, status:'处理中', riskClass:'rl-crit' },
+  { id:'INS-2025-0246', building:'B栋住宅楼', date:'2025-06-12', defects:2, risk:'高',   conf:88, status:'处理中', riskClass:'rl-high' },
+  { id:'INS-2025-0245', building:'A栋办公楼', date:'2025-06-11', defects:1, risk:'高',   conf:74, status:'待复核', riskClass:'rl-high' },
+  { id:'INS-2025-0244', building:'C栋综合体', date:'2025-06-11', defects:0, risk:'正常', conf:95, status:'已归档', riskClass:'rl-low' },
+  { id:'INS-2025-0243', building:'B栋住宅楼', date:'2025-06-10', defects:4, risk:'中',   conf:76, status:'已归档', riskClass:'rl-med' },
+  { id:'INS-2025-0242', building:'D栋历史建筑',date:'2025-06-10', defects:2, risk:'高',  conf:82, status:'已归档', riskClass:'rl-high' },
+  { id:'INS-2025-0241', building:'A栋办公楼', date:'2025-06-09', defects:1, risk:'低',   conf:68, status:'已归档', riskClass:'rl-low' },
+  { id:'INS-2025-0240', building:'B栋住宅楼', date:'2025-06-09', defects:5, risk:'极高', conf:93, status:'已完成', riskClass:'rl-crit' },
+  { id:'INS-2025-0239', building:'C栋综合体', date:'2025-06-08', defects:1, risk:'低',   conf:71, status:'已归档', riskClass:'rl-low' },
+  { id:'INS-2025-0238', building:'D栋历史建筑',date:'2025-06-07', defects:3, risk:'中',  conf:79, status:'已完成', riskClass:'rl-med' },
+];
+
+let archSortCol = 'date', archSortDir = -1, archFilterText = '', archRiskFilter = 'all';
+let archInited = false;
+
+function initArchiveTable() {
+  if (archInited) return;
+  archInited = true;
+  renderArchive();
+}
+
+function renderArchive() {
+  let data = [...archiveData];
+  if (archFilterText) {
+    const q = archFilterText.toLowerCase();
+    data = data.filter(r => r.id.toLowerCase().includes(q) || r.building.includes(q));
+  }
+  if (archRiskFilter !== 'all') {
+    const map = { high:['极高','高'], medium:['中'], low:['低','正常'] };
+    data = data.filter(r => (map[archRiskFilter]||[]).includes(r.risk));
+  }
+  data.sort((a,b) => {
+    const vals = { id:[a.id,b.id], building:[a.building,b.building], date:[a.date,b.date], defects:[a.defects,b.defects], risk:[['极高','高','中','低','正常'].indexOf(a.risk),['极高','高','中','低','正常'].indexOf(b.risk)] };
+    const [va,vb] = vals[archSortCol]||[a.date,b.date];
+    return va < vb ? archSortDir : va > vb ? -archSortDir : 0;
+  });
+
+  const statusColors = { '处理中':'color:#fcd34d', '待复核':'color:#c4b5fd', '已归档':'color:#94a3b8', '已完成':'color:#86efac' };
+  const riskColors = { 'rl-crit':'color:#fca5a5', 'rl-high':'color:#fcd34d', 'rl-med':'color:#93c5fd', 'rl-low':'color:#86efac' };
+
+  document.getElementById('archBody').innerHTML = data.map(r => `
+    <tr onclick="selectArchRow(this,'${r.id}')">
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${r.id}</td>
+      <td style="font-weight:500">${r.building}</td>
+      <td style="color:var(--text2)">${r.date}</td>
+      <td style="font-family:var(--mono);text-align:center">${r.defects}</td>
+      <td><span style="font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.05);${riskColors[r.riskClass]||''}">● ${r.risk}</span></td>
+      <td style="font-family:var(--mono);${r.conf>=85?'color:#ef4444':r.conf>=70?'color:#f59e0b':'color:#22c55e'}">${r.conf}%</td>
+      <td><span style="${statusColors[r.status]||''};font-size:11px">${r.status}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="recommend-btn" onclick="event.stopPropagation();showToast('📋','正在打开巡检详情...')">详情</button>
+        <button class="recommend-btn" onclick="event.stopPropagation();openExportPanel();showToast('📤','已预选该记录')">导出</button>
+      </td>
+    </tr>`).join('');
+}
+
+function selectArchRow(tr, id) {
+  document.querySelectorAll('#archTable tr').forEach(r => r.classList.remove('selected'));
+  tr.classList.add('selected');
+  showToast('📋', id + ' 已选中');
+}
+
+function filterArchive(val) { archFilterText = val; renderArchive(); }
+function archFilter(btn, filter) {
+  document.querySelectorAll('.arch-toolbar .wo-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  archRiskFilter = filter; renderArchive();
+}
+function sortArch(col) { archSortDir = archSortCol===col ? -archSortDir : -1; archSortCol = col; renderArchive(); }
+function setChartTab(el, tab) {
+  el.closest('.chart-tabs').querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  showToast('📊', tab === 'monthly' ? '已切换为月度视图' : '已切换为周度视图');
+}
+
+// Export panel
+function openExportPanel() {
+  document.getElementById('exportProgress').classList.remove('show');
+  document.getElementById('exportBtnArea').style.display = '';
+}
+function selectFmt(btn) {
+  btn.closest('.export-fmt-grid').querySelectorAll('.export-fmt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+const exportSteps = [
+  '正在收集巡检数据...',
+  '生成缺陷分析图表...',
+  '渲染风险矩阵...',
+  '嵌入Qwen置信度分析...',
+  '压缩并加密文件...',
+  '报告已就绪！'
+];
+
+function startExport() {
+  const fmtBtn = document.querySelector('.export-fmt-btn.selected');
+  const fmt = fmtBtn ? fmtBtn.dataset.fmt.toUpperCase() : 'PDF';
+  document.getElementById('exportBtnArea').style.display = 'none';
+  const prog = document.getElementById('exportProgress');
+  prog.classList.add('show');
+  const fill = document.getElementById('expProgFill');
+  const pct = document.getElementById('expProgPct');
+  const label = document.getElementById('expProgLabel');
+  const steps = document.getElementById('expProgSteps');
+  steps.innerHTML = exportSteps.map((s,i) => `<div class="exp-step" id="expstep${i}"><span class="exp-step-dot"></span>${s}</div>`).join('');
+
+  let current = 0, progress = 0;
+  const interval = setInterval(() => {
+    progress += Math.random() * 4 + 2;
+    if (progress > 100) progress = 100;
+    fill.style.width = progress + '%';
+    pct.textContent = Math.round(progress) + '%';
+
+    const stepIdx = Math.floor(progress / (100 / exportSteps.length));
+    for (let i = 0; i < exportSteps.length; i++) {
+      const el = document.getElementById('expstep' + i);
+      if (!el) continue;
+      if (i < stepIdx) el.className = 'exp-step done';
+      else if (i === stepIdx) { el.className = 'exp-step active'; label.textContent = exportSteps[i]; }
+      else el.className = 'exp-step';
+    }
+
+    if (progress >= 100) {
+      clearInterval(interval);
+      label.textContent = '✅ 导出完成';
+      pct.textContent = '100%';
+      document.getElementById('expstep' + (exportSteps.length-1)).className = 'exp-step done';
+      setTimeout(() => {
+        showToast('📄', fmt + ' 报告已生成，正在下载...');
+        document.getElementById('exportBtnArea').style.display = '';
+        prog.classList.remove('show');
+      }, 800);
+    }
+  }, 120);
+}
+
+// ========== LOGIN ==========
+// Spawn floating particles
+(function() {
+  const container = document.getElementById('loginParticles');
+  const colors = ['rgba(59,130,246,', 'rgba(6,182,212,', 'rgba(139,92,246,'];
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 4 + 2;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${60 + Math.random()*40}%;
+      background:${color}0.6);
+      --dur:${6 + Math.random()*8}s;
+      --delay:${Math.random()*6}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+const accounts = {
+  'admin':     { name:'王工',  role:'结构工程师', pass:'123456' },
+  'inspector': { name:'李工',  role:'巡检员',     pass:'inspect' },
+  'manager':   { name:'张管',  role:'项目经理',   pass:'manager' }
+};
+
+function setLoggedInUser(name, role) {
+  const initial = name[0];
+  ['topbarAvatar','sidebarAvatar'].forEach(id => document.getElementById(id).textContent = initial);
+  document.getElementById('topbarName').textContent = name;
+  document.getElementById('sidebarName').textContent = name;
+  document.getElementById('sidebarRole').textContent = role;
+}
+
+function doLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('loginError');
+
+  err.classList.remove('show');
+  btn.classList.add('loading');
+
+  setTimeout(() => {
+    btn.classList.remove('loading');
+    const acc = accounts[user];
+    if (acc && pass === acc.pass) {
+      setLoggedInUser(acc.name, acc.role);
+      document.getElementById('loginScreen').classList.add('hidden');
+      showToast('👋', '欢迎回来，' + acc.name + '！');
+    } else {
+      document.getElementById('loginErrorMsg').textContent = '账号或密码错误，请重试';
+      err.classList.add('show');
+    }
+  }, 900);
+}
+
+function quickLogin(user, name, role) {
+  document.getElementById('loginUser').value = user;
+  document.getElementById('loginPass').value = accounts[user]?.pass || '123456';
+  doLogin();
+}
+
+function doLogout() {
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginError').classList.remove('show');
+  showToast('👋', '已安全退出登录');
+}
+
+window.doLogin = doLogin;
+window.quickLogin = quickLogin;
+window.doLogout = doLogout;
+window.showToast = showToast;
+})();
+}
+</script>
+</body>
+</html>
+
+
+
